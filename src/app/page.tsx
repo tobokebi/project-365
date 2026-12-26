@@ -72,6 +72,8 @@ export default function Home() {
   const [due, setDue] = useState("2027-12-31");
   const [priority, setPriority] = useState<Priority>("Medium");
   const [notice, setNotice] = useState("");
+  const [milestoneDraft, setMilestoneDraft] = useState("");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
