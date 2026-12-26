@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: project-365-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: project365
+      POSTGRES_USER: project365
+      POSTGRES_PASSWORD: change-me-locally
+    ports:
+      - "5432:5432"
+    volumes:
+      - project365_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U project365 -d project365"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  project365_postgres:
