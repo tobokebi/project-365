@@ -69,7 +69,7 @@ Do not use a shared or public computer for private journal or personal informati
 - [x] Local resolution create/edit/complete/delete
 - [x] Search and category/status filters
 - [x] Browser persistence for resolutions
-- [x] JSON backup and restore
+- [x] JSON backup and restore\n- [x] Resolution milestones and individual step tracking
 - [x] PostgreSQL/Prisma schema draft
 - [ ] Milestones and sub-goals
 - [ ] Habit schedules and check-ins
