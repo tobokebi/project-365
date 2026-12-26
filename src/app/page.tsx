@@ -5,7 +5,7 @@ import {
   Activity, BookOpen, CalendarDays, Check, CircleDollarSign, Compass,
   Download, Flame, GraduationCap, Heart, LayoutDashboard, Menu, Plus,
   Search, Sparkles, Target, TrendingUp, Users, X, BriefcaseBusiness,
-  Palette, Dumbbell, Pencil, Trash2, Upload, Filter, Archive
+  Palette, Dumbbell, Pencil, Trash2, Upload, Filter, Archive, ChevronDown, ChevronRight, ListChecks
 } from "lucide-react";
 
 type Category = "Financial" | "Academic" | "Career" | "Personal" | "Health" | "Relationships" | "Creative" | "Spiritual";
@@ -43,7 +43,7 @@ function isGoal(value: unknown): value is Goal {
     typeof item.due === "string" &&
     ["High", "Medium", "Low"].includes(String(item.priority)) &&
     typeof item.done === "boolean" &&
-    typeof item.createdAt === "string";
+    typeof item.createdAt === "string" &&\n    (item.milestones === undefined || (Array.isArray(item.milestones) && item.milestones.every((step) => !!step && typeof step === "object" && typeof (step as Record<string, unknown>).id === "string" && typeof (step as Record<string, unknown>).title === "string" && typeof (step as Record<string, unknown>).done === "boolean")));
 }
 
 function formatDate(value: string) {
@@ -76,7 +76,7 @@ export default function Home() {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed: unknown = JSON.parse(saved);
-        if (Array.isArray(parsed)) setGoals(parsed.filter(isGoal));
+        if (Array.isArray(parsed)) setGoals(parsed.filter(isGoal).map((goal) => ({ ...goal, milestones: goal.milestones ?? [] })));
       }
     } catch {
       setNotice("Your saved data could not be read. You can restore a backup using Import.");
@@ -155,6 +155,28 @@ export default function Home() {
     setGoals((items) => items.map((item) => item.id === id
       ? { ...item, done: !item.done }
       : item));
+  }
+
+  function addMilestone(goalId: string) {
+    const cleanTitle = milestoneDraft.trim();
+    if (!cleanTitle) return;
+    setGoals((items) => items.map((goal) => goal.id === goalId
+      ? { ...goal, milestones: [...(goal.milestones ?? []), { id: crypto.randomUUID(), title: cleanTitle, done: false }] }
+      : goal));
+    setMilestoneDraft("");
+    setNotice("Milestone added.");
+  }
+
+  function toggleMilestone(goalId: string, milestoneId: string) {
+    setGoals((items) => items.map((goal) => goal.id === goalId
+      ? { ...goal, milestones: (goal.milestones ?? []).map((step) => step.id === milestoneId ? { ...step, done: !step.done } : step) }
+      : goal));
+  }
+
+  function removeMilestone(goalId: string, milestoneId: string) {
+    setGoals((items) => items.map((goal) => goal.id === goalId
+      ? { ...goal, milestones: (goal.milestones ?? []).filter((step) => step.id !== milestoneId) }
+      : goal));
   }
 
   function deleteGoal(id: string) {
@@ -278,7 +300,12 @@ export default function Home() {
                 <button onClick={() => toggleGoal(goal.id)} aria-label={goal.done ? "Mark as active" : "Mark as completed"} className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border transition ${goal.done ? "border-emerald-400 bg-emerald-400 text-black" : "border-white/20 text-transparent hover:border-gold"}`}><Check size={13} /></button>
                 <div className="min-w-0 flex-1"><p className={`text-sm ${goal.done ? "text-muted line-through" : "text-[#e9e5dc]"}`}>{goal.title}</p>{goal.description && <p className="mt-1 line-clamp-2 text-xs text-muted">{goal.description}</p>}<p className="mt-1 text-[10px] text-muted">{goal.category} · Due {formatDate(goal.due)}</p></div>
                 <span className="rounded-md bg-white/[.05] px-2 py-1 text-[10px] text-muted">{goal.priority}</span>
+                <button onClick={() => setExpandedId(expandedId === goal.id ? null : goal.id)} aria-expanded={expandedId === goal.id} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-[10px] text-muted hover:bg-white/[.05]"><ListChecks size={14} /> {(goal.milestones ?? []).filter((step) => step.done).length}/{(goal.milestones ?? []).length} <span className="hidden sm:inline">steps</span>{expandedId === goal.id ? <ChevronDown size={13} /> : <ChevronRight size={13} />}</button>
                 <div className="flex items-center gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100"><button onClick={() => openEdit(goal)} aria-label={`Edit ${goal.title}`} className="rounded-lg p-2 text-muted hover:bg-white/[.06] hover:text-white"><Pencil size={14} /></button><button onClick={() => deleteGoal(goal.id)} aria-label={`Delete ${goal.title}`} className="rounded-lg p-2 text-muted hover:bg-rose-400/10 hover:text-rose-300"><Trash2 size={14} /></button></div>
+                {expandedId === goal.id && <div className="w-full pl-9"><div className="mb-2 flex items-center justify-between"><p className="text-[10px] font-semibold uppercase tracking-[.16em] text-muted">Milestones</p><span className="text-[10px] text-muted">{(goal.milestones ?? []).length ? Math.round(((goal.milestones ?? []).filter((step) => step.done).length / (goal.milestones ?? []).length) * 100) : 0}% complete</span></div>
+                  {(goal.milestones ?? []).map((step) => <div key={step.id} className="flex items-center gap-2 py-2"><button onClick={() => toggleMilestone(goal.id, step.id)} aria-label={step.done ? "Reopen milestone" : "Complete milestone"} className={`grid h-4 w-4 place-items-center rounded border ${step.done ? "border-emerald-400 bg-emerald-400 text-black" : "border-white/20 text-transparent"}`}><Check size={10} /></button><span className={`flex-1 text-xs ${step.done ? "text-muted line-through" : "text-[#d5d1c8]"}`}>{step.title}</span><button onClick={() => removeMilestone(goal.id, step.id)} aria-label={`Remove milestone ${step.title}`} className="p-1 text-muted hover:text-rose-300"><X size={12} /></button></div>)}
+                  <form onSubmit={(event) => { event.preventDefault(); addMilestone(goal.id); }} className="mt-2 flex gap-2"><input value={expandedId === goal.id ? milestoneDraft : ""} onChange={(event) => setMilestoneDraft(event.target.value)} maxLength={100} placeholder="Add a smaller step…" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs outline-none focus:border-gold/50" /><button type="submit" className="rounded-lg border border-gold/20 px-3 py-2 text-xs text-gold hover:bg-gold/[.06]"><Plus size={13} /></button></form>
+                </div>}
               </div>) : <div className="py-10 text-center"><div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-white/[.04] text-muted"><Archive size={19} /></div><p className="mt-3 text-sm font-medium">{goals.length ? "No matching resolutions" : "Your year starts here"}</p><p className="mt-1 text-xs text-muted">{goals.length ? "Try another search or filter." : "Add your first resolution and start shaping your 2027."}</p>{!goals.length && <button onClick={openCreate} className="mt-4 rounded-xl bg-gold px-4 py-2.5 text-xs font-semibold text-[#17130b]">Create your first resolution</button>}</div>}
             </div>
             <p className="mt-3 text-[10px] text-muted">Your resolutions are stored in this browser. Export a backup before clearing browser data or moving devices.</p>
