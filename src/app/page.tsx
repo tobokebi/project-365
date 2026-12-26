@@ -146,6 +146,7 @@ export default function Home() {
         priority,
         done: false,
         createdAt: new Date().toISOString(),
+        milestones: [],
       };
       setGoals((items) => [next, ...items]);
       setNotice("Resolution added.");
