@@ -10,13 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 20
-          cache: npm
-      - run: npm install
-      - run: npx prisma generate
-      - run: npm run typecheck
-      - run: npm run build
+          bun-version: 1.4.0
+      - run: bun install
+      - run: bun run db:generate
+      - run: bun run typecheck
+      - run: bun run build
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/project365
