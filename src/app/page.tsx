@@ -10,7 +10,8 @@ import {
 
 type Category = "Financial" | "Academic" | "Career" | "Personal" | "Health" | "Relationships" | "Creative" | "Spiritual";
 type Priority = "High" | "Medium" | "Low";
-type Milestone = { id: string; title: string; done: boolean };\ntype Goal = {
+type Milestone = { id: string; title: string; done: boolean };
+type Goal = {
   id: string;
   title: string;
   description: string;
@@ -19,6 +20,7 @@ type Milestone = { id: string; title: string; done: boolean };\ntype Goal = {
   priority: Priority;
   done: boolean;
   createdAt: string;
+  milestones: Milestone[];
 };
 
 const STORAGE_KEY = "project-365.resolutions.v1";
@@ -43,7 +45,8 @@ function isGoal(value: unknown): value is Goal {
     typeof item.due === "string" &&
     ["High", "Medium", "Low"].includes(String(item.priority)) &&
     typeof item.done === "boolean" &&
-    typeof item.createdAt === "string" &&\n    (item.milestones === undefined || (Array.isArray(item.milestones) && item.milestones.every((step) => !!step && typeof step === "object" && typeof (step as Record<string, unknown>).id === "string" && typeof (step as Record<string, unknown>).title === "string" && typeof (step as Record<string, unknown>).done === "boolean")));
+    typeof item.createdAt === "string" &&
+    (item.milestones === undefined || (Array.isArray(item.milestones) && item.milestones.every((step) => !!step && typeof step === "object" && typeof (step as Record<string, unknown>).id === "string" && typeof (step as Record<string, unknown>).title === "string" && typeof (step as Record<string, unknown>).done === "boolean")));
 }
 
 function formatDate(value: string) {
