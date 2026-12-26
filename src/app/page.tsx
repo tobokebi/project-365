@@ -1,33 +1,309 @@
 "use client";
-import { useMemo, useState } from "react";
-import { Activity, BookOpen, CalendarDays, Check, CircleDollarSign, Compass, Flame, GraduationCap, Heart, LayoutDashboard, Menu, Plus, Search, Sparkles, Target, TrendingUp, Users, X, BriefcaseBusiness, Palette, Dumbbell } from "lucide-react";
-type Category = "Financial"|"Academic"|"Career"|"Personal"|"Health"|"Relationships"|"Creative"|"Spiritual";
-type Goal = {id:number;title:string;category:Category;due:string;priority:"High"|"Medium"|"Low";done:boolean};
-const categories:{name:Category;icon:typeof Target;tint:string}[]=[
-{name:"Financial",icon:CircleDollarSign,tint:"text-emerald-300"},{name:"Academic",icon:GraduationCap,tint:"text-sky-300"},{name:"Career",icon:BriefcaseBusiness,tint:"text-violet-300"},{name:"Personal",icon:Compass,tint:"text-amber-200"},{name:"Health",icon:Dumbbell,tint:"text-rose-300"},{name:"Relationships",icon:Users,tint:"text-pink-300"},{name:"Creative",icon:Palette,tint:"text-orange-300"},{name:"Spiritual",icon:Heart,tint:"text-indigo-300"}];
-const initial:Goal[]=[
-{id:1,title:"Build a consistent weekly learning routine",category:"Academic",due:"2027-03-31",priority:"High",done:false},
-{id:2,title:"Ship and maintain a meaningful side project",category:"Career",due:"2027-06-30",priority:"High",done:false},
-{id:3,title:"Create a monthly savings habit",category:"Financial",due:"2027-12-31",priority:"Medium",done:false}];
-export default function Home(){
-const [goals,setGoals]=useState(initial),[open,setOpen]=useState(false),[mobile,setMobile]=useState(false),[query,setQuery]=useState(""),[title,setTitle]=useState(""),[category,setCategory]=useState<Category>("Personal"),[due,setDue]=useState("2027-12-31"),[priority,setPriority]=useState<Goal["priority"]>("Medium");
-const done=goals.filter(g=>g.done).length,progress=goals.length?Math.round(done/goals.length*100):0;
-const filtered=useMemo(()=>goals.filter(g=>g.title.toLowerCase().includes(query.toLowerCase())),[goals,query]);
-function add(e:React.FormEvent<HTMLFormElement>){e.preventDefault();if(!title.trim())return;setGoals(g=>[{id:Date.now(),title:title.trim(),category,due,priority,done:false},...g]);setTitle("");setOpen(false);}
-return <main className="min-h-screen bg-[radial-gradient(ellipse_at_80%_0%,rgba(146,111,53,.13),transparent_34%),#090a0b]"><div className="mx-auto flex min-h-screen max-w-[1440px]">
-<aside className={`fixed inset-y-0 left-0 z-40 w-64 border-r border-white/[.07] bg-[#0c0e0f] p-5 transition-transform lg:static lg:translate-x-0 ${mobile?"translate-x-0":"-translate-x-full"}`}><div className="flex items-center gap-3 px-2 py-3"><div className="grid h-10 w-10 place-items-center rounded-xl border border-gold/30 bg-gold/10 text-gold"><Target size={20}/></div><div><p className="text-sm font-semibold tracking-[.18em]">PROJECT 365</p><p className="mt-1 text-[10px] tracking-[.2em] text-muted">YOUR DIRECTION</p></div><button onClick={()=>setMobile(false)} className="ml-auto text-muted lg:hidden" aria-label="Close menu"><X size={18}/></button></div>
-<div className="mt-12"><p className="px-3 text-[10px] font-semibold uppercase tracking-[.2em] text-muted">Workspace</p><nav className="mt-3 space-y-1">{[{label:"Overview",icon:LayoutDashboard},{label:"Resolutions",icon:Target},{label:"Habits",icon:Activity},{label:"Journal",icon:BookOpen},{label:"Reviews",icon:CalendarDays}].map(({label,icon:Icon},i)=><a key={label} href={i===0?"#overview":"#roadmap"} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm ${i===0?"border border-gold/15 bg-gold/[.08] text-[#e8cc91]":"text-[#969b9c] hover:bg-white/[.04]"}`}><Icon size={17}/>{label}{i>0&&<span className="ml-auto text-[9px] text-muted">SOON</span>}</a>)}</nav></div>
-<div className="mt-12 rounded-2xl border border-gold/15 bg-gradient-to-br from-gold/[.10] to-transparent p-4"><Sparkles size={17} className="text-gold"/><p className="mt-3 text-sm font-medium">Small steps count.</p><p className="mt-1 text-xs leading-5 text-muted">Consistency beats intensity. Keep showing up.</p></div>
-<div className="absolute bottom-5 left-5 right-5 border-t border-white/[.07] pt-4"><p className="text-xs font-medium">Personal workspace</p><p className="mt-1 text-[10px] text-muted">Local demo · Not synced</p></div></aside>
-{mobile&&<button onClick={()=>setMobile(false)} className="fixed inset-0 z-30 bg-black/60 lg:hidden" aria-label="Close navigation"/>}
-<section id="overview" className="min-w-0 flex-1 px-4 py-5 sm:px-7 lg:px-10 lg:py-8"><header className="flex items-center justify-between"><div className="flex items-center gap-3"><button onClick={()=>setMobile(true)} className="rounded-lg border border-white/10 p-2 text-muted lg:hidden" aria-label="Open menu"><Menu size={18}/></button><div><p className="text-xs text-muted">2027 · YOUR YEAR</p><p className="mt-1 text-sm text-[#d5d1c8]">Your year, intentionally designed.</p></div></div><span className="rounded-full border border-emerald-400/20 bg-emerald-400/[.07] px-3 py-1.5 text-[10px] text-emerald-300">● PRIVATE WORKSPACE</span></header>
-<div className="mt-10 flex flex-col justify-between gap-5 md:flex-row md:items-end"><div><p className="text-[10px] font-semibold uppercase tracking-[.28em] text-gold">2027 · THE RESOLUTION PROJECT</p><h1 className="mt-3 text-4xl font-semibold tracking-[-.055em] text-[#f4f0e6] sm:text-5xl">Make it <span className="gold-text">count.</span></h1><p className="mt-3 max-w-xl text-sm leading-6 text-muted">A little more intention. A little more consistency. A year built one decision at a time.</p></div><button onClick={()=>setOpen(true)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#d8b56b] px-5 py-3 text-sm font-semibold text-[#17130b] shadow-glow hover:bg-[#e7c985]"><Plus size={17}/> New resolution</button></div>
-<div className="mt-9 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Stat label="Total resolutions" value={String(goals.length).padStart(2,"0")} detail="Across your life areas" icon={Target}/><Stat label="Completed" value={String(done).padStart(2,"0")} detail="Every win matters" icon={Check}/><Stat label="Completion rate" value={progress+"%"} detail="Based on current goals" icon={TrendingUp}/><Stat label="Current streak" value="—" detail="Habit tracking coming soon" icon={Flame}/></div>
-<div className="mt-5 grid gap-5 xl:grid-cols-[1.5fr_1fr]"><section className="surface rounded-2xl p-5 sm:p-6"><p className="text-xs text-muted">YOUR MOMENTUM</p><h2 className="mt-1 text-lg font-semibold">Resolution progress</h2><div className="mt-7 flex items-end justify-between"><div><span className="text-4xl font-semibold">{progress}%</span><p className="mt-1 text-xs text-muted">{done} of {goals.length} resolutions completed</p></div><span className="text-xs text-gold">Keep moving ↗</span></div><div className="mt-4 h-2 overflow-hidden rounded-full bg-white/[.07]"><div className="h-full rounded-full bg-gradient-to-r from-[#8e7041] to-[#e7c985] transition-all" style={{width:progress+"%"}}/></div><div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">{(["Financial","Academic","Career","Personal"] as Category[]).map(c=><div key={c} className="rounded-xl bg-white/[.025] p-3"><p className="text-[10px] text-muted">{c}</p><p className="mt-1 text-lg">{String(goals.filter(g=>g.category===c).length).padStart(2,"0")}</p></div>)}</div></section>
-<section className="surface rounded-2xl p-5 sm:p-6"><p className="text-xs text-muted">YEARLY INTENTION</p><h2 className="mt-1 text-lg font-semibold">Your 2027 focus</h2><p className="mt-5 text-sm leading-6 text-[#c9c5bc]">Build a year that reflects what matters — not just what feels urgent.</p><div className="mt-5 space-y-4">{[["Be consistent","Show up, even when progress is quiet."],["Stay curious","Keep learning and asking better questions."],["Protect your peace","Make room for people and things that matter."]].map(([a,b])=><div key={a} className="flex gap-3"><span className="mt-1 h-1.5 w-1.5 rounded-full bg-gold"/><div><p className="text-xs font-medium">{a}</p><p className="mt-1 text-[10px] text-muted">{b}</p></div></div>)}</div></section></div>
-<section className="mt-5"><div className="mb-4"><p className="text-xs text-muted">LIFE AREAS</p><h2 className="mt-1 text-lg font-semibold">Eight dimensions of growth</h2></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{categories.map(({name,icon:Icon,tint})=>{const count=goals.filter(g=>g.category===name).length;return <div key={name} className="surface rounded-xl p-4 hover:border-white/15"><div className="flex items-center justify-between"><Icon size={18} className={tint}/><span className="text-[10px] text-muted">{count} goals</span></div><p className="mt-4 text-sm font-medium">{name}</p><div className="mt-3 h-1 rounded-full bg-white/[.07]"><div className="h-1 rounded-full bg-gold/70" style={{width:count?"100%":"0%"}}/></div></div>})}</div></section>
-<section className="surface mt-5 rounded-2xl p-5 sm:p-6"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs text-muted">THE PLAN</p><h2 className="mt-1 text-lg font-semibold">Your resolutions</h2></div><div className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2"><Search size={14} className="text-muted"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a resolution" className="w-36 bg-transparent text-xs outline-none placeholder:text-muted"/></div></div><div className="mt-4 divide-y divide-white/[.06]">{filtered.length?filtered.map(g=><div key={g.id} className="flex flex-wrap items-center gap-3 py-4"><button onClick={()=>setGoals(v=>v.map(x=>x.id===g.id?{...x,done:!x.done}:x))} aria-label="Toggle completion" className={`grid h-6 w-6 place-items-center rounded-full border ${g.done?"border-emerald-400 bg-emerald-400 text-black":"border-white/20 text-transparent hover:border-gold"}`}><Check size={13}/></button><div className="min-w-0 flex-1"><p className={`text-sm ${g.done?"text-muted line-through":"text-[#e9e5dc]"}`}>{g.title}</p><p className="mt-1 text-[10px] text-muted">{g.category} · Due {new Date(g.due+"T00:00:00").toLocaleDateString("en",{month:"short",day:"numeric",year:"numeric"})}</p></div><span className="rounded-md bg-white/[.05] px-2 py-1 text-[10px] text-muted">{g.priority}</span></div>):<p className="py-8 text-center text-sm text-muted">No resolutions match that search.</p>}</div><p className="mt-3 text-[10px] text-muted">Demo data resets on refresh. Persistent accounts and storage are planned next.</p></section>
-<footer className="flex justify-between py-8 text-[10px] text-muted"><span>PROJECT 365 · OPEN SOURCE</span><span>365 days. Your direction.</span></footer></section></div>
-{open&&<div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm"><form onSubmit={add} className="surface w-full max-w-lg rounded-2xl bg-[#111315] p-6 shadow-2xl"><div className="flex items-center justify-between"><div><p className="text-[10px] uppercase tracking-[.2em] text-gold">Make a commitment</p><h2 className="mt-1 text-xl font-semibold">New resolution</h2></div><button type="button" onClick={()=>setOpen(false)} className="rounded-lg p-2 text-muted" aria-label="Close"><X size={18}/></button></div><label className="mt-6 block text-xs text-muted">What do you want to achieve?</label><input autoFocus required value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. Read one book every month" className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm outline-none focus:border-gold/60"/><div className="mt-4 grid gap-4 sm:grid-cols-2"><label className="text-xs text-muted">Life area<select value={category} onChange={e=>setCategory(e.target.value as Category)} className="mt-2 w-full rounded-xl border border-white/10 bg-[#090a0b] px-3 py-3 text-sm text-white">{categories.map(c=><option key={c.name}>{c.name}</option>)}</select></label><label className="text-xs text-muted">Target date<input type="date" min="2027-01-01" max="2027-12-31" value={due} onChange={e=>setDue(e.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-[#090a0b] px-3 py-3 text-sm text-white"/></label><label className="text-xs text-muted sm:col-span-2">Priority<select value={priority} onChange={e=>setPriority(e.target.value as Goal["priority"])} className="mt-2 w-full rounded-xl border border-white/10 bg-[#090a0b] px-3 py-3 text-sm text-white"><option>High</option><option>Medium</option><option>Low</option></select></label></div><div className="mt-6 flex justify-end gap-2"><button type="button" onClick={()=>setOpen(false)} className="rounded-xl border border-white/10 px-4 py-3 text-sm text-muted">Cancel</button><button type="submit" className="rounded-xl bg-gold px-5 py-3 text-sm font-semibold text-[#17130b]">Add resolution</button></div></form></div>}</main>;
+
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Activity, BookOpen, CalendarDays, Check, CircleDollarSign, Compass,
+  Download, Flame, GraduationCap, Heart, LayoutDashboard, Menu, Plus,
+  Search, Sparkles, Target, TrendingUp, Users, X, BriefcaseBusiness,
+  Palette, Dumbbell, Pencil, Trash2, Upload, Filter, Archive
+} from "lucide-react";
+
+type Category = "Financial" | "Academic" | "Career" | "Personal" | "Health" | "Relationships" | "Creative" | "Spiritual";
+type Priority = "High" | "Medium" | "Low";
+type Goal = {
+  id: string;
+  title: string;
+  description: string;
+  category: Category;
+  due: string;
+  priority: Priority;
+  done: boolean;
+  createdAt: string;
+};
+
+const STORAGE_KEY = "project-365.resolutions.v1";
+const categories: { name: Category; icon: typeof Target; tint: string }[] = [
+  { name: "Financial", icon: CircleDollarSign, tint: "text-emerald-300" },
+  { name: "Academic", icon: GraduationCap, tint: "text-sky-300" },
+  { name: "Career", icon: BriefcaseBusiness, tint: "text-violet-300" },
+  { name: "Personal", icon: Compass, tint: "text-amber-200" },
+  { name: "Health", icon: Dumbbell, tint: "text-rose-300" },
+  { name: "Relationships", icon: Users, tint: "text-pink-300" },
+  { name: "Creative", icon: Palette, tint: "text-orange-300" },
+  { name: "Spiritual", icon: Heart, tint: "text-indigo-300" },
+];
+
+function isGoal(value: unknown): value is Goal {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.id === "string" &&
+    typeof item.title === "string" &&
+    typeof item.description === "string" &&
+    categories.some((category) => category.name === item.category) &&
+    typeof item.due === "string" &&
+    ["High", "Medium", "Low"].includes(String(item.priority)) &&
+    typeof item.done === "boolean" &&
+    typeof item.createdAt === "string";
 }
-function Stat({label,value,detail,icon:Icon}:{label:string;value:string;detail:string;icon:typeof Target}){return <div className="surface rounded-2xl p-4"><div className="flex items-center justify-between"><span className="text-xs text-muted">{label}</span><Icon size={17} className="text-gold"/></div><p className="mt-4 text-3xl font-semibold">{value}</p><p className="mt-1 text-[10px] text-muted">{detail}</p></div>}
+
+function formatDate(value: string) {
+  if (!value) return "No deadline";
+  const date = new Date(value + "T00:00:00");
+  return Number.isNaN(date.getTime())
+    ? "No deadline"
+    : date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+export default function Home() {
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<Category | "All">("All");
+  const [statusFilter, setStatusFilter] = useState<"All" | "Active" | "Completed">("All");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState<Category>("Personal");
+  const [due, setDue] = useState("2027-12-31");
+  const [priority, setPriority] = useState<Priority>("Medium");
+  const [notice, setNotice] = useState("");
+  const importRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) setGoals(parsed.filter(isGoal));
+      }
+    } catch {
+      setNotice("Your saved data could not be read. You can restore a backup using Import.");
+    } finally {
+      setLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(goals));
+    } catch {
+      setNotice("Browser storage is full or unavailable. Export a backup and free some storage.");
+    }
+  }, [goals, loaded]);
+
+  const completed = goals.filter((goal) => goal.done).length;
+  const active = goals.length - completed;
+  const progress = goals.length ? Math.round((completed / goals.length) * 100) : 0;
+  const filtered = useMemo(() => goals
+    .filter((goal) => goal.title.toLowerCase().includes(query.toLowerCase()) ||
+      goal.description.toLowerCase().includes(query.toLowerCase()))
+    .filter((goal) => categoryFilter === "All" || goal.category === categoryFilter)
+    .filter((goal) => statusFilter === "All" || (statusFilter === "Completed" ? goal.done : !goal.done))
+    .sort((a, b) => Number(a.done) - Number(b.done) || a.due.localeCompare(b.due)), [goals, query, categoryFilter, statusFilter]);
+
+  function openCreate() {
+    setEditingId(null);
+    setTitle("");
+    setDescription("");
+    setCategory("Personal");
+    setDue("2027-12-31");
+    setPriority("Medium");
+    setModalOpen(true);
+  }
+
+  function openEdit(goal: Goal) {
+    setEditingId(goal.id);
+    setTitle(goal.title);
+    setDescription(goal.description);
+    setCategory(goal.category);
+    setDue(goal.due);
+    setPriority(goal.priority);
+    setModalOpen(true);
+  }
+
+  function saveGoal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const cleanTitle = title.trim();
+    if (!cleanTitle) return;
+    if (editingId) {
+      setGoals((items) => items.map((item) => item.id === editingId
+        ? { ...item, title: cleanTitle, description: description.trim(), category, due, priority }
+        : item));
+      setNotice("Resolution updated.");
+    } else {
+      const next: Goal = {
+        id: crypto.randomUUID(),
+        title: cleanTitle,
+        description: description.trim(),
+        category,
+        due,
+        priority,
+        done: false,
+        createdAt: new Date().toISOString(),
+      };
+      setGoals((items) => [next, ...items]);
+      setNotice("Resolution added.");
+    }
+    setModalOpen(false);
+    setEditingId(null);
+  }
+
+  function toggleGoal(id: string) {
+    setGoals((items) => items.map((item) => item.id === id
+      ? { ...item, done: !item.done }
+      : item));
+  }
+
+  function deleteGoal(id: string) {
+    const target = goals.find((goal) => goal.id === id);
+    if (!target || !window.confirm(`Delete “${target.title}”? This cannot be undone unless you have a backup.`)) return;
+    setGoals((items) => items.filter((item) => item.id !== id));
+    setNotice("Resolution deleted.");
+  }
+
+  function exportData() {
+    const payload = {
+      app: "Project 365",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      resolutions: goals,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `project-365-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setNotice("Backup exported.");
+  }
+
+  async function importData(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      const items = Array.isArray(parsed)
+        ? parsed
+        : parsed && typeof parsed === "object" && Array.isArray((parsed as { resolutions?: unknown }).resolutions)
+          ? (parsed as { resolutions: unknown[] }).resolutions
+          : null;
+      if (!items || !items.every(isGoal)) throw new Error("Invalid backup format");
+      if (!window.confirm(`Import ${items.length} resolutions? This replaces the resolutions currently in this browser.`)) return;
+      setGoals(items);
+      setNotice(`Imported ${items.length} resolutions.`);
+    } catch {
+      setNotice("Import failed. Choose a valid Project 365 JSON backup.");
+    } finally {
+      event.target.value = "";
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-[radial-gradient(ellipse_at_80%_0%,rgba(146,111,53,.13),transparent_34%),#090a0b]">
+      <div className="mx-auto flex min-h-screen max-w-[1440px]">
+        <aside className={`fixed inset-y-0 left-0 z-40 w-64 border-r border-white/[.07] bg-[#0c0e0f] p-5 transition-transform lg:static lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
+          <div className="flex items-center gap-3 px-2 py-3">
+            <div className="grid h-10 w-10 place-items-center rounded-xl border border-gold/30 bg-gold/10 text-gold"><Target size={20} /></div>
+            <div><p className="text-sm font-semibold tracking-[.18em]">PROJECT 365</p><p className="mt-1 text-[10px] tracking-[.2em] text-muted">YOUR DIRECTION</p></div>
+            <button onClick={() => setMobileOpen(false)} className="ml-auto text-muted lg:hidden" aria-label="Close menu"><X size={18} /></button>
+          </div>
+          <div className="mt-12"><p className="px-3 text-[10px] font-semibold uppercase tracking-[.2em] text-muted">Workspace</p>
+            <nav className="mt-3 space-y-1">
+              {[{ label: "Overview", icon: LayoutDashboard }, { label: "Resolutions", icon: Target }, { label: "Habits", icon: Activity }, { label: "Journal", icon: BookOpen }, { label: "Reviews", icon: CalendarDays }].map(({ label, icon: Icon }, index) =>
+                <a key={label} href={index < 2 ? "#overview" : "#coming-next"} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm ${index === 0 ? "border border-gold/15 bg-gold/[.08] text-[#e8cc91]" : "text-[#969b9c] hover:bg-white/[.04]"}`}>
+                  <Icon size={17} />{label}{index > 1 && <span className="ml-auto text-[9px] text-muted">NEXT</span>}
+                </a>)}
+            </nav>
+          </div>
+          <div className="mt-12 rounded-2xl border border-gold/15 bg-gradient-to-br from-gold/[.10] to-transparent p-4"><Sparkles size={17} className="text-gold" /><p className="mt-3 text-sm font-medium">Small steps count.</p><p className="mt-1 text-xs leading-5 text-muted">Consistency beats intensity. Keep showing up.</p></div>
+          <div className="absolute bottom-5 left-5 right-5 border-t border-white/[.07] pt-4"><p className="text-xs font-medium">Private workspace</p><p className="mt-1 text-[10px] text-muted">Saved in this browser · No account</p></div>
+        </aside>
+        {mobileOpen && <button onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-black/60 lg:hidden" aria-label="Close navigation" />}
+
+        <section id="overview" className="min-w-0 flex-1 px-4 py-5 sm:px-7 lg:px-10 lg:py-8">
+          <header className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <button onClick={() => setMobileOpen(true)} className="rounded-lg border border-white/10 p-2 text-muted lg:hidden" aria-label="Open menu"><Menu size={18} /></button>
+              <div><p className="text-xs text-muted">2027 · YOUR YEAR</p><p className="mt-1 text-sm text-[#d5d1c8]">Your year, intentionally designed.</p></div>
+            </div>
+            <span className="rounded-full border border-emerald-400/20 bg-emerald-400/[.07] px-3 py-1.5 text-[10px] text-emerald-300">● PRIVATE WORKSPACE</span>
+          </header>
+
+          <div className="mt-10 flex flex-col justify-between gap-5 md:flex-row md:items-end">
+            <div><p className="text-[10px] font-semibold uppercase tracking-[.28em] text-gold">2027 · THE RESOLUTION PROJECT</p><h1 className="mt-3 text-4xl font-semibold tracking-[-.055em] text-[#f4f0e6] sm:text-5xl">Make it <span className="gold-text">count.</span></h1><p className="mt-3 max-w-xl text-sm leading-6 text-muted">A little more intention. A little more consistency. A year built one decision at a time.</p></div>
+            <button onClick={openCreate} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#d8b56b] px-5 py-3 text-sm font-semibold text-[#17130b] shadow-glow hover:bg-[#e7c985]"><Plus size={17} /> New resolution</button>
+          </div>
+
+          {notice && <div role="status" className="mt-5 flex items-center justify-between rounded-xl border border-gold/15 bg-gold/[.06] px-4 py-3 text-xs text-[#e8cc91]"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss message"><X size={14} /></button></div>}
+
+          <div className="mt-9 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Stat label="Total resolutions" value={String(goals.length).padStart(2, "0")} detail="Across your life areas" icon={Target} />
+            <Stat label="Completed" value={String(completed).padStart(2, "0")} detail="Every win matters" icon={Check} />
+            <Stat label="Still in progress" value={String(active).padStart(2, "0")} detail="One step at a time" icon={TrendingUp} />
+            <Stat label="Completion rate" value={progress + "%"} detail="Based on your resolutions" icon={Flame} />
+          </div>
+
+          <div className="mt-5 grid gap-5 xl:grid-cols-[1.5fr_1fr]">
+            <section className="surface rounded-2xl p-5 sm:p-6"><p className="text-xs text-muted">YOUR MOMENTUM</p><h2 className="mt-1 text-lg font-semibold">Resolution progress</h2>
+              <div className="mt-7 flex items-end justify-between"><div><span className="text-4xl font-semibold">{progress}%</span><p className="mt-1 text-xs text-muted">{completed} of {goals.length} resolutions completed</p></div><span className="text-xs text-gold">Keep moving ↗</span></div>
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/[.07]"><div className="h-full rounded-full bg-gradient-to-r from-[#8e7041] to-[#e7c985] transition-all" style={{ width: progress + "%" }} /></div>
+              <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">{categories.slice(0, 4).map(({ name }) => <div key={name} className="rounded-xl bg-white/[.025] p-3"><p className="text-[10px] text-muted">{name}</p><p className="mt-1 text-lg">{String(goals.filter((goal) => goal.category === name).length).padStart(2, "0")}</p></div>)}</div>
+            </section>
+            <section className="surface rounded-2xl p-5 sm:p-6"><p className="text-xs text-muted">YEARLY INTENTION</p><h2 className="mt-1 text-lg font-semibold">Your 2027 focus</h2><p className="mt-5 text-sm leading-6 text-[#c9c5bc]">Build a year that reflects what matters — not just what feels urgent.</p>
+              <div className="mt-5 space-y-4">{[["Be consistent", "Show up, even when progress is quiet."], ["Stay curious", "Keep learning and asking better questions."], ["Protect your peace", "Make room for people and things that matter."]].map(([heading, copy]) => <div key={heading} className="flex gap-3"><span className="mt-1 h-1.5 w-1.5 rounded-full bg-gold" /><div><p className="text-xs font-medium">{heading}</p><p className="mt-1 text-[10px] text-muted">{copy}</p></div></div>)}</div>
+            </section>
+          </div>
+
+          <section className="mt-5"><div className="mb-4"><p className="text-xs text-muted">LIFE AREAS</p><h2 className="mt-1 text-lg font-semibold">Eight dimensions of growth</h2></div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{categories.map(({ name, icon: Icon, tint }) => { const count = goals.filter((goal) => goal.category === name).length; return <button key={name} onClick={() => setCategoryFilter(categoryFilter === name ? "All" : name)} className={`surface rounded-xl p-4 text-left transition hover:border-white/15 ${categoryFilter === name ? "border-gold/40 bg-gold/[.06]" : ""}`}><div className="flex items-center justify-between"><Icon size={18} className={tint} /><span className="text-[10px] text-muted">{count} goals</span></div><p className="mt-4 text-sm font-medium">{name}</p><div className="mt-3 h-1 rounded-full bg-white/[.07]"><div className="h-1 rounded-full bg-gold/70" style={{ width: goals.length ? (count / goals.length) * 100 + "%" : "0%" }} /></div></button>; })}</div>
+          </section>
+
+          <section className="surface mt-5 rounded-2xl p-5 sm:p-6">
+            <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs text-muted">THE PLAN</p><h2 className="mt-1 text-lg font-semibold">Your resolutions</h2></div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2"><Search size={14} className="text-muted" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search resolutions" className="w-36 bg-transparent text-xs outline-none placeholder:text-muted" /></div>
+                <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs text-[#d5d1c8]"><option value="All">All status</option><option value="Active">Active</option><option value="Completed">Completed</option></select>
+                <button onClick={exportData} disabled={!loaded || goals.length === 0} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-[#d5d1c8] hover:bg-white/[.05] disabled:opacity-40"><Download size={14} /> Export</button>
+                <button onClick={() => importRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-[#d5d1c8] hover:bg-white/[.05]"><Upload size={14} /> Import</button>
+                <input ref={importRef} type="file" accept="application/json,.json" className="hidden" onChange={importData} />
+              </div>
+            </div>
+            {categoryFilter !== "All" && <button onClick={() => setCategoryFilter("All")} className="mt-3 inline-flex items-center gap-2 rounded-full border border-gold/20 px-3 py-1.5 text-[10px] text-gold"><Filter size={12} /> {categoryFilter} <X size={12} /></button>}
+            <div className="mt-4 divide-y divide-white/[.06]">
+              {!loaded ? <p className="py-10 text-center text-sm text-muted">Loading your workspace…</p> : filtered.length ? filtered.map((goal) => <div key={goal.id} className="group flex flex-wrap items-center gap-3 py-4">
+                <button onClick={() => toggleGoal(goal.id)} aria-label={goal.done ? "Mark as active" : "Mark as completed"} className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border transition ${goal.done ? "border-emerald-400 bg-emerald-400 text-black" : "border-white/20 text-transparent hover:border-gold"}`}><Check size={13} /></button>
+                <div className="min-w-0 flex-1"><p className={`text-sm ${goal.done ? "text-muted line-through" : "text-[#e9e5dc]"}`}>{goal.title}</p>{goal.description && <p className="mt-1 line-clamp-2 text-xs text-muted">{goal.description}</p>}<p className="mt-1 text-[10px] text-muted">{goal.category} · Due {formatDate(goal.due)}</p></div>
+                <span className="rounded-md bg-white/[.05] px-2 py-1 text-[10px] text-muted">{goal.priority}</span>
+                <div className="flex items-center gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100"><button onClick={() => openEdit(goal)} aria-label={`Edit ${goal.title}`} className="rounded-lg p-2 text-muted hover:bg-white/[.06] hover:text-white"><Pencil size={14} /></button><button onClick={() => deleteGoal(goal.id)} aria-label={`Delete ${goal.title}`} className="rounded-lg p-2 text-muted hover:bg-rose-400/10 hover:text-rose-300"><Trash2 size={14} /></button></div>
+              </div>) : <div className="py-10 text-center"><div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-white/[.04] text-muted"><Archive size={19} /></div><p className="mt-3 text-sm font-medium">{goals.length ? "No matching resolutions" : "Your year starts here"}</p><p className="mt-1 text-xs text-muted">{goals.length ? "Try another search or filter." : "Add your first resolution and start shaping your 2027."}</p>{!goals.length && <button onClick={openCreate} className="mt-4 rounded-xl bg-gold px-4 py-2.5 text-xs font-semibold text-[#17130b]">Create your first resolution</button>}</div>}
+            </div>
+            <p className="mt-3 text-[10px] text-muted">Your resolutions are stored in this browser. Export a backup before clearing browser data or moving devices.</p>
+          </section>
+          <footer id="coming-next" className="flex flex-wrap justify-between gap-2 py-8 text-[10px] text-muted"><span>PROJECT 365 · OPEN SOURCE</span><span>365 days. Your direction.</span></footer>
+        </section>
+      </div>
+
+      {modalOpen && <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
+        <form onSubmit={saveGoal} className="surface my-8 w-full max-w-lg rounded-2xl bg-[#111315] p-6 shadow-2xl">
+          <div className="flex items-center justify-between"><div><p className="text-[10px] uppercase tracking-[.2em] text-gold">{editingId ? "Refine your commitment" : "Make a commitment"}</p><h2 className="mt-1 text-xl font-semibold">{editingId ? "Edit resolution" : "New resolution"}</h2></div><button type="button" onClick={() => setModalOpen(false)} className="rounded-lg p-2 text-muted" aria-label="Close"><X size={18} /></button></div>
+          <label className="mt-6 block text-xs text-muted">What do you want to achieve?<input autoFocus required maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Read one book every month" className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-white outline-none focus:border-gold/60" /></label>
+          <label className="mt-4 block text-xs text-muted">Why does this matter? <span className="text-muted/70">(optional)</span><textarea maxLength={500} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Add a little context or describe what success looks like…" className="mt-2 w-full resize-y rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-white outline-none focus:border-gold/60" /></label>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="text-xs text-muted">Life area<select value={category} onChange={(event) => setCategory(event.target.value as Category)} className="mt-2 w-full rounded-xl border border-white/10 bg-[#090a0b] px-3 py-3 text-sm text-white">{categories.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}</select></label>
+            <label className="text-xs text-muted">Target date<input type="date" min="2027-01-01" max="2027-12-31" value={due} onChange={(event) => setDue(event.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-[#090a0b] px-3 py-3 text-sm text-white" /></label>
+            <label className="text-xs text-muted sm:col-span-2">Priority<select value={priority} onChange={(event) => setPriority(event.target.value as Priority)} className="mt-2 w-full rounded-xl border border-white/10 bg-[#090a0b] px-3 py-3 text-sm text-white"><option>High</option><option>Medium</option><option>Low</option></select></label>
+          </div>
+          <div className="mt-6 flex justify-end gap-2"><button type="button" onClick={() => setModalOpen(false)} className="rounded-xl border border-white/10 px-4 py-3 text-sm text-muted">Cancel</button><button type="submit" className="rounded-xl bg-gold px-5 py-3 text-sm font-semibold text-[#17130b]">{editingId ? "Save changes" : "Add resolution"}</button></div>
+        </form>
+      </div>}
+    </main>
+  );
+}
+
+function Stat({ label, value, detail, icon: Icon }: { label: string; value: string; detail: string; icon: typeof Target }) {
+  return <div className="surface rounded-2xl p-4"><div className="flex items-center justify-between"><span className="text-xs text-muted">{label}</span><Icon size={17} className="text-gold" /></div><p className="mt-4 text-3xl font-semibold">{value}</p><p className="mt-1 text-[10px] text-muted">{detail}</p></div>;
+}
