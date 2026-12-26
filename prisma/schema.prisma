@@ -1,123 +1,159 @@
-generator client { provider = "prisma-client-js" }
-datasource db { provider = "postgresql" url = env("DATABASE_URL") }
-enum GoalPriority { LOW MEDIUM HIGH }
-enum GoalVisibility { PRIVATE PUBLIC }
-enum HabitFrequency { DAILY WEEKLY CUSTOM }
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum GoalPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum GoalVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+enum HabitFrequency {
+  DAILY
+  WEEKLY
+  CUSTOM
+}
+
 model User {
- id String @id @default(cuid())
- email String @unique
- name String?
- passwordHash String?
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
- resolutions Resolution[]
- habits Habit[]
- journalEntries JournalEntry[]
- reviews Review[]
- shareProfile ShareProfile?
- categories Category[]
+  id             String          @id @default(cuid())
+  email          String          @unique
+  name           String?
+  passwordHash   String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  resolutions    Resolution[]
+  habits         Habit[]
+  journalEntries JournalEntry[]
+  reviews        Review[]
+  shareProfile   ShareProfile?
+  categories     Category[]
 }
+
 model Category {
- id String @id @default(cuid())
- name String
- slug String
- color String @default("#d8b56b")
- userId String?
- user User? @relation(fields:[userId],references:[id],onDelete:Cascade)
- resolutions Resolution[]
- @@unique([userId,slug])
+  id          String       @id @default(cuid())
+  name        String
+  slug        String
+  color       String       @default("#d8b56b")
+  userId      String?
+  user        User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resolutions Resolution[]
+
+  @@unique([userId, slug])
 }
+
 model Resolution {
- id String @id @default(cuid())
- title String
- description String? @db.Text
- status String @default("ACTIVE")
- priority GoalPriority @default(MEDIUM)
- visibility GoalVisibility @default(PRIVATE)
- startDate DateTime?
- dueDate DateTime?
- completedAt DateTime?
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
- userId String
- categoryId String?
- user User @relation(fields:[userId],references:[id],onDelete:Cascade)
- category Category? @relation(fields:[categoryId],references:[id],onDelete:SetNull)
- milestones Milestone[]
- @@index([userId,status])
- @@index([userId,dueDate])
+  id          String         @id @default(cuid())
+  title       String
+  description String?        @db.Text
+  status      String         @default("ACTIVE")
+  priority    GoalPriority   @default(MEDIUM)
+  visibility  GoalVisibility @default(PRIVATE)
+  startDate   DateTime?
+  dueDate     DateTime?
+  completedAt DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  userId      String
+  categoryId  String?
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category    Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  milestones  Milestone[]
+
+  @@index([userId, status])
+  @@index([userId, dueDate])
 }
+
 model Milestone {
- id String @id @default(cuid())
- title String
- description String? @db.Text
- completedAt DateTime?
- position Int @default(0)
- resolutionId String
- resolution Resolution @relation(fields:[resolutionId],references:[id],onDelete:Cascade)
- createdAt DateTime @default(now())
- @@index([resolutionId,position])
+  id           String     @id @default(cuid())
+  title        String
+  description  String?    @db.Text
+  completedAt  DateTime?
+  position     Int        @default(0)
+  resolutionId String
+  resolution   Resolution @relation(fields: [resolutionId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@index([resolutionId, position])
 }
+
 model Habit {
- id String @id @default(cuid())
- name String
- description String? @db.Text
- frequency HabitFrequency @default(DAILY)
- targetDays Int[] @default([])
- isArchived Boolean @default(false)
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
- userId String
- user User @relation(fields:[userId],references:[id],onDelete:Cascade)
- logs HabitLog[]
- @@index([userId,isArchived])
+  id          String         @id @default(cuid())
+  name        String
+  description String?        @db.Text
+  frequency   HabitFrequency @default(DAILY)
+  targetDays  Int[]          @default([])
+  isArchived  Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logs        HabitLog[]
+
+  @@index([userId, isArchived])
 }
+
 model HabitLog {
- id String @id @default(cuid())
- date DateTime @db.Date
- completed Boolean @default(true)
- note String?
- habitId String
- habit Habit @relation(fields:[habitId],references:[id],onDelete:Cascade)
- createdAt DateTime @default(now())
- @@unique([habitId,date])
- @@index([date])
+  id        String   @id @default(cuid())
+  date      DateTime @db.Date
+  completed Boolean  @default(true)
+  note      String?
+  habitId   String
+  habit     Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([habitId, date])
+  @@index([date])
 }
+
 model JournalEntry {
- id String @id @default(cuid())
- title String?
- content String @db.Text
- mood String?
- entryDate DateTime @default(now())
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
- userId String
- user User @relation(fields:[userId],references:[id],onDelete:Cascade)
- @@index([userId,entryDate])
+  id        String   @id @default(cuid())
+  title     String?
+  content   String   @db.Text
+  mood      String?
+  entryDate DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, entryDate])
 }
+
 model Review {
- id String @id @default(cuid())
- period String
- periodStart DateTime
- periodEnd DateTime
- wins String? @db.Text
- lessons String? @db.Text
- nextSteps String? @db.Text
- rating Int?
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
- userId String
- user User @relation(fields:[userId],references:[id],onDelete:Cascade)
- @@unique([userId,period,periodStart])
+  id          String   @id @default(cuid())
+  period      String
+  periodStart DateTime
+  periodEnd   DateTime
+  wins        String?  @db.Text
+  lessons     String?  @db.Text
+  nextSteps   String?  @db.Text
+  rating      Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, period, periodStart])
 }
+
 model ShareProfile {
- id String @id @default(cuid())
- slug String @unique
- isPublished Boolean @default(false)
- displayName String?
- bio String? @db.VarChar(280)
- userId String @unique
- user User @relation(fields:[userId],references:[id],onDelete:Cascade)
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  isPublished Boolean  @default(false)
+  displayName String?
+  bio         String?  @db.VarChar(280)
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
