@@ -10,7 +10,7 @@ import {
 
 type Category = "Financial" | "Academic" | "Career" | "Personal" | "Health" | "Relationships" | "Creative" | "Spiritual";
 type Priority = "High" | "Medium" | "Low";
-type Goal = {
+type Milestone = { id: string; title: string; done: boolean };\ntype Goal = {
   id: string;
   title: string;
   description: string;
