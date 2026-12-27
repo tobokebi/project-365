@@ -220,7 +220,10 @@ export default function Home() {
       app: "Project 365",
       version: 1,
       exportedAt: new Date().toISOString(),
-      resolutions: goals,\n      habits,\n      journal,\n      reviews,
+      resolutions: goals,
+      habits,
+      journal,
+      reviews,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -357,7 +360,8 @@ export default function Home() {
             <form onSubmit={addReview} className="mt-4 space-y-3"><div className="flex flex-wrap gap-2"><select value={reviewPeriod} onChange={e=>setReviewPeriod(e.target.value)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs"><option>Weekly</option><option>Monthly</option><option>Quarterly</option><option>Yearly</option></select><select value={reviewRating} onChange={e=>setReviewRating(Number(e.target.value))} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs">{[1,2,3,4,5].map(n=><option key={n} value={n}>Week rating: {n}/5</option>)}</select></div><textarea value={reviewWins} onChange={e=>setReviewWins(e.target.value)} rows={2} placeholder="What went well?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><textarea value={reviewLessons} onChange={e=>setReviewLessons(e.target.value)} rows={2} placeholder="What did you learn?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><textarea value={reviewNext} onChange={e=>setReviewNext(e.target.value)} rows={2} placeholder="What will you do next?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><button className="rounded-lg bg-gold px-4 py-2.5 text-xs font-semibold text-black">Save review</button></form>
             <div className="mt-5 space-y-3">{reviews.map(review=><article key={review.id} className="rounded-xl border border-white/[.07] p-4"><div className="flex justify-between gap-3"><p className="text-sm font-medium">{review.period} reflection · {review.rating}/5</p><button onClick={()=>setReviews(items=>items.filter(x=>x.id!==review.id))} aria-label="Delete review" className="text-muted hover:text-rose-300"><Trash2 size={14}/></button></div><p className="mt-1 text-[10px] text-muted">{new Date(review.date).toLocaleDateString()}</p>{review.wins&&<p className="mt-3 text-xs"><span className="text-gold">Wins:</span> {review.wins}</p>}{review.lessons&&<p className="mt-2 text-xs"><span className="text-gold">Lessons:</span> {review.lessons}</p>}{review.nextSteps&&<p className="mt-2 text-xs"><span className="text-gold">Next:</span> {review.nextSteps}</p>}</article>)}</div>
           </section>
-\n          <footer id="coming-next" className="flex flex-wrap justify-between gap-2 py-8 text-[10px] text-muted"><span>PROJECT 365 · OPEN SOURCE</span><span>365 days. Your direction.</span></footer>
+
+          <footer id="coming-next" className="flex flex-wrap justify-between gap-2 py-8 text-[10px] text-muted"><span>PROJECT 365 · OPEN SOURCE</span><span>365 days. Your direction.</span></footer>
         </section>
       </div>
 
