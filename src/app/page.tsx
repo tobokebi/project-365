@@ -28,6 +28,7 @@ type Goal = {
   priority: Priority;
   done: boolean;
   createdAt: string;
+  completedAt?: string;
   milestones: Milestone[];
 };
 
@@ -54,6 +55,7 @@ function isGoal(value: unknown): value is Goal {
     ["High", "Medium", "Low"].includes(String(item.priority)) &&
     typeof item.done === "boolean" &&
     typeof item.createdAt === "string" &&
+    (item.completedAt === undefined || typeof item.completedAt === "string") &&
     (item.milestones === undefined || (Array.isArray(item.milestones) && item.milestones.every((step) => !!step && typeof step === "object" && typeof (step as Record<string, unknown>).id === "string" && typeof (step as Record<string, unknown>).title === "string" && typeof (step as Record<string, unknown>).done === "boolean")));
 }
 
@@ -258,11 +260,12 @@ export default function Home() {
   const activityDays = useMemo(() => {
     const counts = new Map<string, number>();
     const add = (date: string) => { const key = date.slice(0, 10); counts.set(key, (counts.get(key) ?? 0) + 1); };
+    goals.forEach((goal) => { if (goal.done && goal.completedAt) add(goal.completedAt); });
     habits.forEach((habit) => habit.logs.forEach(add));
     journal.forEach((entry) => add(entry.date));
     reviews.forEach((review) => add(review.date));
     return Array.from(counts, ([date, count]) => ({ date, count }));
-  }, [habits, journal, reviews]);
+  }, [goals, habits, journal, reviews]);
   const visibleJournal = journal.filter((entry) => (entry.title + " " + entry.content).toLowerCase().includes(journalQuery.toLowerCase()) && (!journalDate || entry.date.slice(0, 10) === journalDate));
 
   function openCreate() {
@@ -315,7 +318,7 @@ export default function Home() {
 
   function toggleGoal(id: string) {
     setGoals((items) => items.map((item) => item.id === id
-      ? { ...item, done: !item.done }
+      ? { ...item, done: !item.done, completedAt: item.done ? undefined : new Date().toISOString() }
       : item));
   }
 
