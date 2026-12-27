@@ -303,7 +303,7 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-[radial-gradient(ellipse_at_80%_0%,rgba(146,111,53,.13),transparent_34%),#090a0b]">
       <div className="mx-auto flex min-h-screen max-w-[1440px]">
-        <aside className={`fixed inset-y-0 left-0 z-40 w-64 border-r border-white/[.07] bg-[#0c0e0f] p-5 transition-transform lg:static lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <aside className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r border-white/[.07] bg-[#0c0e0f] p-5 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="flex items-center gap-3 px-2 py-3">
             <div className="grid h-10 w-10 place-items-center rounded-xl border border-gold/30 bg-gold/10 text-gold"><Target size={20} /></div>
             <div><p className="text-sm font-semibold tracking-[.18em]">PROJECT 365</p><p className="mt-1 text-[10px] tracking-[.2em] text-muted">YOUR DIRECTION</p></div>
@@ -322,7 +322,7 @@ export default function Home() {
         </aside>
         {mobileOpen && <button onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-black/60 lg:hidden" aria-label="Close navigation" />}
 
-        <section id="overview" className="min-w-0 flex-1 px-4 py-5 sm:px-7 lg:px-10 lg:py-8">
+        <section id="overview" className="min-w-0 flex-1 px-4 py-5 sm:px-7 lg:h-screen lg:overflow-y-auto lg:px-10 lg:py-8">
           <header className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <button onClick={() => setMobileOpen(true)} className="rounded-lg border border-white/10 p-2 text-muted lg:hidden" aria-label="Open menu"><Menu size={18} /></button>
