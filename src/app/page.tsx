@@ -345,9 +345,10 @@ export default function Home() {
     const cleanTitle = milestoneDraft.trim();
     if (!cleanTitle) return;
     setGoals((items) => items.map((goal) => goal.id === goalId
-      ? { ...goal, milestones: [...(goal.milestones ?? []), { id: crypto.randomUUID(), title: cleanTitle, done: false, ...(milestoneDueDraft ? { due: milestoneDueDraft } : {}) }] }
+      ? { ...goal, milestones: [...(goal.milestones ?? []), { id: crypto.randomUUID(), title: cleanTitle, done: false, ...(milestoneDueDraft ? { deadline: milestoneDueDraft } : {}) }] }
       : goal));
     setMilestoneDraft("");
+    setMilestoneDueDraft("");
     setNotice("Milestone added.");
   }
 
@@ -368,7 +369,7 @@ export default function Home() {
     setNotice(goals.find(goal => goal.id === id)?.archived ? "Resolution restored." : "Resolution archived.");
   }
 
-  function toggleArchive(id: string) {\n    setGoals(items => items.map(goal => goal.id === id ? { ...goal, archived: !goal.archived } : goal));\n    setNotice("Resolution archive updated.");\n  }\n\n  function deleteGoal(id: string) {
+  function deleteGoal(id: string) {
     const target = goals.find((goal) => goal.id === id);
     if (!target || !window.confirm(`Delete “${target.title}”? This cannot be undone unless you have a backup.`)) return;
     setGoals((items) => items.filter((item) => item.id !== id));
