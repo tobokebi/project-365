@@ -22,7 +22,7 @@ Next.js App Router, TypeScript, React, Tailwind CSS, Supabase Auth, Supabase Pos
 ## Supabase setup
 
 1. Create a project at [Supabase](https://supabase.com/dashboard).
-2. In the Supabase SQL Editor, run both migrations in order: `supabase/migrations/20261227000000_create_workspaces.sql`, then `supabase/migrations/20261228000000_account_security.sql`. They create the private `workspaces` table and the authenticated self-service account deletion function. The latter is required for the Delete account control in Profile & settings.
+2. In the Supabase SQL Editor, run `supabase/migrations/20261227000000_create_workspaces.sql` to create the private `workspaces` table and owner-only RLS policies.
 3. In **Project Settings → API**, copy the Project URL and the publishable key (or legacy anon key).
 4. Copy `.env.example` to `.env.local` and fill in:
    ```env
