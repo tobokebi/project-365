@@ -28,12 +28,12 @@ Requirements: Bun (recommended) or Node.js 20.9+.
    ```bash
    bun install
    ```
-   Or use `npm install` if you prefer npm. Use one package manager consistently and commit only its lockfile.
+   Use Bun consistently and commit `bun.lock`.
 3. Start the development server:
    ```bash
    bun run dev
    ```
-   Or `npm run dev` when using npm.
+
 4. Open http://localhost:3000.
 
 ### Optional database development
@@ -53,7 +53,7 @@ Docker Compose and PostgreSQL are included for upcoming server-side features. Th
 - Search and filter resolutions by life area and status.
 - Live completion statistics.
 - Browser-local persistence without registration.
-- JSON export and import for backup and portability.
+- Daily/weekly habit creation, check-ins, and current streaks.\n- Private journal entries with mood tags.\n- Weekly, monthly, quarterly, and yearly reflections.\n- Full-workspace JSON export and restore across all local features.
 
 ## Storage and privacy notes
 
