@@ -89,7 +89,7 @@ export default function AuthScreen() {
             Supabase is not configured yet. Add <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to your environment, then restart the app.
           </div>
         ) : (
-          {awaitingOtp ? (
+          awaitingOtp ? (
             <form onSubmit={verifySignupOtp} className="mt-7 space-y-4">
               <label className="block text-xs text-[#c9c5bc]">6-digit email verification code
                 <input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} value={otp} onChange={event => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-4 text-center text-2xl tracking-[.5em] text-white outline-none transition focus:border-[#d8b56b]/60" />
