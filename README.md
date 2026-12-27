@@ -30,7 +30,9 @@ Next.js App Router, TypeScript, React, Tailwind CSS, Supabase Auth, Supabase Pos
    NEXT_PUBLIC_SUPABASE_ANON_KEY="YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY"
    ```
 5. In **Authentication → URL Configuration**, set the Site URL to your deployed app URL (for local development, `http://localhost:3000`). Add your deployed URL and `http://localhost:3000/**` to the allowed redirect URLs.
-6. In **Authentication → Providers → Email**, configure email/password sign-in. If email confirmation is enabled, new users must click the confirmation link before signing in.
+6. In **Authentication → Providers → Email**, enable email/password sign-in and keep **Confirm email** enabled.
+7. In **Authentication → Email Templates → Confirm sign up**, use `{{ .Token }}` in your HTML template (not `{{ .ConfirmationURL }}`) to display the six-digit code. Set the subject to something like `Your Project 365 verification code`. The app accepts this code during registration and verifies it with Supabase Auth. The Resend SMTP settings are used automatically.
+8. Add the app URL to **Authentication → URL Configuration**. The sign-up OTP flow does not need a confirmation redirect.
 
 The browser uses only the Supabase publishable/anon key. **Never put a Supabase service-role key in a `NEXT_PUBLIC_*` variable or browser code.** The database's RLS policies are the security boundary for user data.
 
@@ -56,7 +58,7 @@ Open http://localhost:3000, create an account, and start using your workspace.
 - Optional descriptions, target dates, priorities, and milestones.
 - Search and filter resolutions by life area and status.
 - Live completion statistics.
-- Supabase email/password authentication.
+- Supabase email/password authentication with six-digit email verification OTP.
 - Per-account cloud persistence for resolutions and milestones.
 - Daily/weekly habit schedules, check-ins, and streaks.
 - Private journal entries with mood tags.
@@ -86,7 +88,7 @@ CI runs dependency installation, Prisma client generation for the existing schem
 
 - [x] Responsive dashboard and eight life areas
 - [x] Resolutions, milestones, habits, journal, and reviews
-- [x] Supabase email/password authentication
+- [x] Supabase email/password authentication with sign-up OTP verification
 - [x] Per-user cloud persistence
 - [x] Row Level Security policies
 - [x] Full-workspace JSON backup and restore
