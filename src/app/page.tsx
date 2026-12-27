@@ -533,7 +533,7 @@ export default function Home() {
                 <a key={label} href={href} aria-current={page === href ? "page" : undefined} onClick={() => setMobileOpen(false)} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm ${page === href ? "border border-gold/15 bg-gold/[.08] text-[#e8cc91]" : "text-[#969b9c] hover:bg-white/[.04]"}`}>
                   <Icon size={17} />{label}
                 </a>)}
-            </nav>      </nav>
+            </nav>
           </div>
           <div className="mt-12 rounded-2xl border border-gold/15 bg-gradient-to-br from-gold/[.10] to-transparent p-4"><Sparkles size={17} className="text-gold" /><p className="mt-3 text-sm font-medium">Small steps count.</p><p className="mt-1 text-xs leading-5 text-muted">Consistency beats intensity. Keep showing up.</p></div>
           <div className="absolute bottom-5 left-5 right-5 border-t border-white/[.07] pt-4"><p className="text-xs font-medium">Private workspace</p><p className="mt-1 text-[10px] text-muted">Private cloud workspace · Synced to your account</p></div>
