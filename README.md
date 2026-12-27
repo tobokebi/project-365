@@ -8,7 +8,7 @@ An open-source personal growth workspace for annual resolutions, habits, journal
 
 ## Principles
 
-- **Your account, your workspace:** sign in with email and password.
+- **Your account, your workspace:** sign in with email/password or passwordless Google OAuth.
 - **Private by default:** database policies restrict every workspace row to its owner.
 - **Cloud persistence:** changes to resolutions, milestones, habits, journal entries, and reviews are saved to Supabase.
 - **Portable data:** export and restore a full JSON workspace backup at any time.
@@ -33,6 +33,9 @@ Next.js App Router, TypeScript, React, Tailwind CSS, Supabase Auth, Supabase Pos
 6. In **Authentication → Providers → Email**, enable email/password sign-in and keep **Confirm email** enabled.
 7. In **Authentication → Email Templates → Confirm sign up**, use `{{ .Token }}` in your HTML template (not `{{ .ConfirmationURL }}`) to display the six-digit code. Set the subject to something like `Your Project 365 verification code`. The app accepts this code during registration and verifies it with Supabase Auth. The Resend SMTP settings are used automatically.
 8. Add the app URL to **Authentication → URL Configuration**. The sign-up OTP flow does not need a confirmation redirect.
+9. In **Authentication → Providers → Google**, enable Google and add the Google OAuth Client ID and Client Secret from your Google Cloud OAuth credentials.
+10. In Google Cloud Console, add the Supabase callback URL shown in the Google provider settings (usually `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`) as an **Authorized redirect URI** for the Google OAuth client.
+11. In Supabase **Authentication → URL Configuration**, add every app origin that should receive the OAuth return, including your production URL and `http://localhost:3000` for local development. The app starts Google OAuth with the current origin as its redirect destination.
 
 The browser uses only the Supabase publishable/anon key. **Never put a Supabase service-role key in a `NEXT_PUBLIC_*` variable or browser code.** The database's RLS policies are the security boundary for user data.
 
@@ -58,7 +61,7 @@ Open http://localhost:3000, create an account, and start using your workspace.
 - Optional descriptions, target dates, priorities, and milestones.
 - Search and filter resolutions by life area and status.
 - Live completion statistics.
-- Supabase email/password authentication with six-digit email verification OTP.
+- Supabase email/password authentication with six-digit email verification OTP, plus passwordless Google sign-in/sign-up.
 - Per-account cloud persistence for resolutions and milestones.
 - Daily/weekly habit schedules, check-ins, and streaks.
 - Private journal entries with mood tags.
@@ -89,6 +92,7 @@ CI runs dependency installation, Prisma client generation for the existing schem
 - [x] Responsive dashboard and eight life areas
 - [x] Resolutions, milestones, habits, journal, and reviews
 - [x] Supabase email/password authentication with sign-up OTP verification
+- [x] Google OAuth sign-in and sign-up
 - [x] Per-user cloud persistence
 - [x] Row Level Security policies
 - [x] Full-workspace JSON backup and restore
