@@ -22,7 +22,7 @@ Next.js App Router, TypeScript, React, Tailwind CSS, Supabase Auth, Supabase Pos
 ## Supabase setup
 
 1. Create a project at [Supabase](https://supabase.com/dashboard).
-2. In the Supabase SQL Editor, run the migration in `supabase/migrations/20261227000000_create_workspaces.sql`. It creates the `workspaces` table, enables RLS, and adds owner-only policies.
+2. In the Supabase SQL Editor, run both migrations in order: `supabase/migrations/20261227000000_create_workspaces.sql`, then `supabase/migrations/20261228000000_account_security.sql`. They create the private `workspaces` table and the authenticated self-service account deletion function. The latter is required for the Delete account control in Profile & settings.
 3. In **Project Settings → API**, copy the Project URL and the publishable key (or legacy anon key).
 4. Copy `.env.example` to `.env.local` and fill in:
    ```env
@@ -58,10 +58,10 @@ Open http://localhost:3000, create an account, and start using your workspace.
 
 - Responsive dark dashboard and eight life-area categories.
 - Create, edit, complete, and delete resolutions.
-- Optional descriptions, target dates, priorities, and milestones.
+- Optional descriptions, target dates, priorities, milestone/subtask progress, milestone deadlines, and archived resolutions.
 - Search and filter resolutions by life area and status.
-- Live completion statistics and a six-month activity heatmap.
-- Profile and account settings for display name, email, password, and sign-out.
+- Live completion statistics, a six-month activity heatmap, weekly/monthly activity trends, habit consistency, streaks, and category breakdowns.
+- Profile and account settings for display name, email, password, connected sign-in providers, session sign-out, and account deletion.
 - Password recovery by email and secure password reset.
 - Habit rename, scheduled-day streaks, and an editable seven-day check-in history.
 - Journal search, date filtering, entry editing, and mood tags.
@@ -101,8 +101,9 @@ CI runs dependency installation, Prisma client generation for the existing schem
 - [x] Row Level Security policies
 - [x] Full-workspace JSON backup and restore
 - [x] Password reset and account recovery UI
-- [x] Profile and account settings
-- [x] Activity heatmap and expanded dashboard analytics
+- [x] Profile, connected-provider status, session management, and account deletion
+- [x] Activity heatmap and deeper weekly/monthly analytics
+- [x] Resolution subtask progress, milestone deadlines, priority sorting, and archive
 - [x] Habit check-in history and journal search/date filtering
 - [ ] Optional public sharing with explicit opt-in
 - [ ] Production deployment guide
