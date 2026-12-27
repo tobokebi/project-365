@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { ArrowRight, LockKeyhole, Target } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
@@ -125,6 +126,7 @@ export default function AuthScreen() {
             <label className="block text-xs text-[#c9c5bc]">Password
               <input required minLength={8} type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={event => setPassword(event.target.value)} placeholder="At least 8 characters" className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white outline-none transition focus:border-[#d8b56b]/60" />
             </label>
+            {mode === "signin" && <div className="-mt-2 text-right"><Link href="/forgot-password" className="text-[11px] text-[#d8b56b] hover:text-[#e8cc91]">Forgot password?</Link></div>}
             {mode === "signup" && <p className="-mt-2 text-[11px] leading-5 text-[#969b9c]">Use at least 8 characters, including a lowercase letter, uppercase letter, number and symbol.</p>}
             {error && <p role="alert" className="rounded-lg border border-rose-300/20 bg-rose-300/[.06] p-3 text-xs text-rose-200">{error}</p>}
             {message && <p role="status" className="rounded-lg border border-emerald-300/20 bg-emerald-300/[.06] p-3 text-xs leading-5 text-emerald-200">{message}</p>}
