@@ -28,7 +28,7 @@ Requirements: Bun (recommended) or Node.js 20.9+.
    ```bash
    bun install
    ```
-   Use Bun consistently. The CI pipeline installs dependencies, generates Prisma Client, typechecks, runs unit tests, and builds the production app.
+   Use Bun consistently. The CI pipeline installs dependencies, generates Prisma Client, runs ESLint, typechecks, runs unit tests, builds the production app, and verifies the Docker image.
 3. Start the development server:
    ```bash
    bun run dev
