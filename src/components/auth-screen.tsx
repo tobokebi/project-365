@@ -15,6 +15,25 @@ export default function AuthScreen() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  async function signInWithGoogle() {
+    if (!supabase) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin,
+        },
+      });
+      if (oauthError) throw oauthError;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not continue with Google. Please try again.");
+      setBusy(false);
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
@@ -111,6 +130,19 @@ export default function AuthScreen() {
             {message && <p role="status" className="rounded-lg border border-emerald-300/20 bg-emerald-300/[.06] p-3 text-xs leading-5 text-emerald-200">{message}</p>}
             <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#d8b56b] px-4 py-3.5 text-sm font-semibold text-[#17130b] transition hover:bg-[#e6c783] disabled:cursor-wait disabled:opacity-60">{busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"} {!busy && <ArrowRight size={16} />}</button>
           </form>
+        )}
+        {supabase && !awaitingOtp && (
+          <div className="mt-7">
+            <div className="relative mb-5 flex items-center">
+              <div className="h-px flex-1 bg-white/10" />
+              <span className="px-3 text-[10px] uppercase tracking-[.16em] text-[#777d7d]">Or continue with</span>
+              <div className="h-px flex-1 bg-white/10" />
+            </div>
+            <button type="button" onClick={signInWithGoogle} disabled={busy} className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/10 bg-white/[.04] px-4 py-3.5 text-sm font-medium text-[#e8e5de] transition hover:border-white/20 hover:bg-white/[.07] disabled:cursor-wait disabled:opacity-60">
+              <span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded-full bg-white text-sm font-bold text-[#4285f4]">G</span>
+              {busy ? "Connecting…" : "Continue with Google"}
+            </button>
+          </div>
         )}
         {supabase && !awaitingOtp && <button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setMessage(""); }} className="mt-6 w-full text-center text-xs text-[#969b9c] hover:text-[#e8cc91]">
           {mode === "signin" ? "New to Project 365? Create an account" : "Already have an account? Sign in"}
