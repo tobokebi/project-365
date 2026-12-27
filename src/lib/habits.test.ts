@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { calculateHabitStreak, isHabitScheduledOn, localDateKey } from "./habits";
+import { calculateHabitStreak, calculateLongestHabitStreak, isHabitScheduledOn, localDateKey } from "./habits";
 
 const date = (day: number) => new Date(2027, 0, day);
 
@@ -46,5 +46,22 @@ describe("calculateHabitStreak", () => {
   test("returns zero when the most recent scheduled check-in was missed", () => {
     const habit = { frequency: "Weekly" as const, days: [1, 3, 5], logs: ["2027-01-01"] };
     expect(calculateHabitStreak(habit, date(5))).toBe(0);
+  });
+});
+
+describe("calculateLongestHabitStreak", () => {
+  test("records the longest completed daily run, not just the current run", () => {
+    const habit = { frequency: "Daily" as const, days: [], logs: ["2027-01-01", "2027-01-02", "2027-01-04", "2027-01-05", "2027-01-06"] };
+    expect(calculateLongestHabitStreak(habit)).toBe(3);
+  });
+
+  test("skips unscheduled days when recording weekly streaks", () => {
+    const habit = { frequency: "Weekly" as const, days: [1, 3, 5], logs: ["2027-01-01", "2027-01-04", "2027-01-06"] };
+    expect(calculateLongestHabitStreak(habit)).toBe(3);
+  });
+
+  test("returns zero when there are no valid check-in dates", () => {
+    const habit = { frequency: "Daily" as const, days: [], logs: ["not-a-date"] };
+    expect(calculateLongestHabitStreak(habit)).toBe(0);
   });
 });
