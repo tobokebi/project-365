@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
+import { usePathname } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import AuthScreen from "@/components/auth-screen";
 import ActivityHeatmap from "@/components/activity-heatmap";
@@ -118,6 +119,8 @@ function formatDate(value: string) {
 }
 
 export default function Home() {
+  const pathname = usePathname();
+  const page = pathname === "/" ? "/dashboard" : pathname;
   const [goals, setGoals] = useState<Goal[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
   const [journal, setJournal] = useState<JournalEntry[]>([]);
@@ -526,11 +529,11 @@ export default function Home() {
           </div>
           <div className="mt-12"><p className="px-3 text-[10px] font-semibold uppercase tracking-[.2em] text-muted">Workspace</p>
             <nav className="mt-3 space-y-1">
-              {[{ label: "Overview", icon: LayoutDashboard }, { label: "Resolutions", icon: Target }, { label: "Habits", icon: Activity }, { label: "Journal", icon: BookOpen }, { label: "Reviews", icon: CalendarDays }, { label: "Calendar", icon: CalendarDays }].map(({ label, icon: Icon }, index) =>
-                <a key={label} href={["#overview", "#resolutions", "#habits", "#journal", "#reviews", "#calendar"][index]} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm ${index === 0 ? "border border-gold/15 bg-gold/[.08] text-[#e8cc91]" : "text-[#969b9c] hover:bg-white/[.04]"}`}>
+              {[{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard }, { label: "Resolutions", href: "/resolutions", icon: Target }, { label: "Habits", href: "/habits", icon: Activity }, { label: "Journal", href: "/journal", icon: BookOpen }, { label: "Calendar", href: "/calendar", icon: CalendarDays }, { label: "Analytics", href: "/analytics", icon: TrendingUp }, { label: "Reviews", href: "/reviews", icon: CalendarDays }].map(({ label, href, icon: Icon }) =>
+                <a key={label} href={href} aria-current={page === href ? "page" : undefined} onClick={() => setMobileOpen(false)} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm ${page === href ? "border border-gold/15 bg-gold/[.08] text-[#e8cc91]" : "text-[#969b9c] hover:bg-white/[.04]"}`}>
                   <Icon size={17} />{label}
                 </a>)}
-            </nav>
+            </nav>      </nav>
           </div>
           <div className="mt-12 rounded-2xl border border-gold/15 bg-gradient-to-br from-gold/[.10] to-transparent p-4"><Sparkles size={17} className="text-gold" /><p className="mt-3 text-sm font-medium">Small steps count.</p><p className="mt-1 text-xs leading-5 text-muted">Consistency beats intensity. Keep showing up.</p></div>
           <div className="absolute bottom-5 left-5 right-5 border-t border-white/[.07] pt-4"><p className="text-xs font-medium">Private workspace</p><p className="mt-1 text-[10px] text-muted">Private cloud workspace · Synced to your account</p></div>
@@ -541,26 +544,27 @@ export default function Home() {
           <header className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <button onClick={() => setMobileOpen(true)} className="rounded-lg border border-white/10 p-2 text-muted lg:hidden" aria-label="Open menu"><Menu size={18} /></button>
-              <div><p className="text-xs text-muted">2027 · YOUR YEAR</p><p className="mt-1 text-sm text-[#d5d1c8]">Your year, intentionally designed.</p></div>
+              <div><p className="text-xs text-muted">2027 · YOUR YEAR</p><p className="mt-1 text-sm text-[#d5d1c8]">{({"/dashboard":"Your year, intentionally designed.","/resolutions":"Your resolutions, milestones and priorities.","/habits":"Build consistency, one day at a time.","/journal":"A private space to reflect.","/calendar":"Your year at a glance.","/analytics":"Understand your progress.","/reviews":"Pause, reflect and adjust."} as Record<string,string>)[page] ?? "Your year, intentionally designed."}</p></div>
             </div>
             <div className="flex items-center gap-2"><a href="/profile" className="rounded-xl border border-white/10 px-3 py-2 text-xs text-[#c9c5bc] hover:border-gold/30 hover:text-[#e8cc91]">Profile & settings</a><span className="hidden rounded-full border border-emerald-400/20 bg-emerald-400/[.07] px-3 py-1.5 text-[10px] text-emerald-300 sm:inline">● PRIVATE WORKSPACE</span></div>
           </header>
+          {page !== "/dashboard" && <div className="mt-9 mb-5"><p className="text-[10px] font-semibold uppercase tracking-[.24em] text-gold">PROJECT 365 · WORKSPACE</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">{({"/resolutions":"Resolutions","/habits":"Habits","/journal":"Journal","/calendar":"Calendar & timeline","/analytics":"Analytics","/reviews":"Reviews"} as Record<string,string>)[page] ?? "Workspace"}</h1></div>}
 
-          <div className="mt-10 flex flex-col justify-between gap-5 md:flex-row md:items-end">
+          <div className={`${page === "/dashboard" ? "" : "hidden"} mt-10 flex flex-col justify-between gap-5 md:flex-row md:items-end`}>
             <div><p className="text-[10px] font-semibold uppercase tracking-[.28em] text-gold">2027 · THE RESOLUTION PROJECT</p><h1 className="mt-3 text-4xl font-semibold tracking-[-.055em] text-[#f4f0e6] sm:text-5xl">Make it <span className="gold-text">count.</span></h1><p className="mt-3 max-w-xl text-sm leading-6 text-muted">A little more intention. A little more consistency. A year built one decision at a time.</p></div>
             <button onClick={openCreate} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#d8b56b] px-5 py-3 text-sm font-semibold text-[#17130b] shadow-glow hover:bg-[#e7c985]"><Plus size={17} /> New resolution</button>
           </div>
 
           {notice && <div role="status" className="mt-5 flex items-center justify-between rounded-xl border border-gold/15 bg-gold/[.06] px-4 py-3 text-xs text-[#e8cc91]"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss message"><X size={14} /></button></div>}
 
-          <div className="mt-9 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className={`${page === "/dashboard" ? "" : "hidden"} mt-9 grid gap-3 sm:grid-cols-2 xl:grid-cols-4`}>
             <Stat label="Total resolutions" value={String(goals.length).padStart(2, "0")} detail="Across your life areas" icon={Target} />
             <Stat label="Completed" value={String(completed).padStart(2, "0")} detail="Every win matters" icon={Check} />
             <Stat label="Still in progress" value={String(active).padStart(2, "0")} detail="One step at a time" icon={TrendingUp} />
             <Stat label="Completion rate" value={progress + "%"} detail="Based on your resolutions" icon={Flame} />
           </div>
 
-          <div className="mt-5 grid gap-5 xl:grid-cols-[1.5fr_1fr]">
+          <div className={`${page === "/dashboard" ? "" : "hidden"} mt-5 grid gap-5 xl:grid-cols-[1.5fr_1fr]`}>
             <section className="surface rounded-2xl p-5 sm:p-6"><p className="text-xs text-muted">YOUR MOMENTUM</p><h2 className="mt-1 text-lg font-semibold">Resolution progress</h2>
               <div className="mt-7 flex items-end justify-between"><div><span className="text-4xl font-semibold">{progress}%</span><p className="mt-1 text-xs text-muted">{completed} of {goals.length} resolutions completed</p></div><span className="text-xs text-gold">Keep moving ↗</span></div>
               <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/[.07]"><div className="h-full rounded-full bg-gradient-to-r from-[#8e7041] to-[#e7c985] transition-all" style={{ width: progress + "%" }} /></div>
@@ -571,15 +575,15 @@ export default function Home() {
             </section>
           </div>
 
-          <ActivityHeatmap days={activityDays} />
-          <DeeperAnalytics goals={goals} habits={habits} journal={journal} reviews={reviews} />
-          <CalendarTimeline events={calendarEvents} />
+          <div className={page === "/dashboard" || page === "/analytics" ? "" : "hidden"}><ActivityHeatmap days={activityDays} /></div>
+          <div className={page === "/dashboard" || page === "/analytics" ? "" : "hidden"}><DeeperAnalytics goals={goals} habits={habits} journal={journal} reviews={reviews} /></div>
+          <div className={page === "/dashboard" || page === "/calendar" ? "" : "hidden"}><CalendarTimeline events={calendarEvents} /></div>
 
-          <section className="mt-5"><div className="mb-4"><p className="text-xs text-muted">LIFE AREAS</p><h2 className="mt-1 text-lg font-semibold">Eight dimensions of growth</h2></div>
+          <section className={`${page === "/dashboard" ? "" : "hidden"} mt-5`}><div className="mb-4"><p className="text-xs text-muted">LIFE AREAS</p><h2 className="mt-1 text-lg font-semibold">Eight dimensions of growth</h2></div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{categories.map(({ name, icon: Icon, tint }) => { const count = goals.filter((goal) => goal.category === name).length; return <button key={name} onClick={() => setCategoryFilter(categoryFilter === name ? "All" : name)} className={`surface rounded-xl p-4 text-left transition hover:border-white/15 ${categoryFilter === name ? "border-gold/40 bg-gold/[.06]" : ""}`}><div className="flex items-center justify-between"><Icon size={18} className={tint} /><span className="text-[10px] text-muted">{count} goals</span></div><p className="mt-4 text-sm font-medium">{name}</p><div className="mt-3 h-1 rounded-full bg-white/[.07]"><div className="h-1 rounded-full bg-gold/70" style={{ width: goals.length ? (count / goals.length) * 100 + "%" : "0%" }} /></div></button>; })}</div>
           </section>
 
-          <section id="resolutions" className="surface mt-5 rounded-2xl p-5 sm:p-6">
+          <section id="resolutions" className={`${page === "/resolutions" ? "" : "hidden"} surface mt-5 rounded-2xl p-5 sm:p-6`}>
             <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs text-muted">THE PLAN</p><h2 className="mt-1 text-lg font-semibold">Your resolutions</h2></div>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2"><Search size={14} className="text-muted" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search resolutions" className="w-36 bg-transparent text-xs outline-none placeholder:text-muted" /></div>
@@ -608,20 +612,20 @@ export default function Home() {
             <p className="mt-3 text-[10px] text-muted">Your workspace is saved securely to your Project 365 account.</p>
           </section>
 
-          <section id="habits" className="surface mt-5 rounded-2xl p-5 sm:p-6">
+          <section id="habits" className={`${page === "/habits" ? "" : "hidden"} surface mt-5 rounded-2xl p-5 sm:p-6`}>
             <p className="text-xs text-muted">CONSISTENCY BUILDER</p><h2 className="mt-1 text-lg font-semibold">Habits</h2>
             <form onSubmit={addHabit} className="mt-4 flex flex-col gap-2 sm:flex-row"><input required maxLength={80} value={habitName} onChange={e=>setHabitName(e.target.value)} placeholder="e.g. Read for 20 minutes" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none focus:border-gold/50"/><select value={habitFrequency} onChange={e=>setHabitFrequency(e.target.value as "Daily"|"Weekly")} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-3 text-sm"><option>Daily</option><option>Weekly</option></select><button className="rounded-lg bg-gold px-4 py-3 text-sm font-semibold text-black">Add habit</button></form>
             {habitFrequency === "Weekly" && <div className="mt-3 flex flex-wrap gap-2">{weekdayLabels.map((day,index)=><button type="button" key={day} onClick={()=>setHabitDays(ds=>ds.includes(index)?ds.filter(d=>d!==index):[...ds,index])} className={`rounded-lg border px-3 py-2 text-xs ${habitDays.includes(index)?"border-gold/40 bg-gold/10 text-gold":"border-white/10 text-muted"}`}>{day}</button>)}</div>}
             <div className="mt-4 divide-y divide-white/[.06]">{habits.length ? habits.map(habit=>{const today=localDateKey();const checked=habit.logs.includes(today);const scheduled=isHabitScheduledOn(habit);return <div key={habit.id} className="flex items-center gap-3 py-3"><button onClick={()=>toggleHabit(habit)} disabled={!scheduled} aria-label={checked?"Undo today's check-in":scheduled?"Check in today":"Not scheduled today"} title={!scheduled?"Not scheduled today":checked?"Undo today's check-in":"Check in today"} className={`grid h-7 w-7 place-items-center rounded-full border disabled:cursor-not-allowed disabled:opacity-30 ${checked?"border-emerald-400 bg-emerald-400 text-black":"border-white/20 text-transparent"}`}><Check size={14}/></button><div className="min-w-0 flex-1"><p className="text-sm">{habit.name}</p><p className="mt-1 text-[10px] text-muted">{habit.frequency} · {habit.frequency==="Daily"?"Every day":habit.days.map(d=>weekdayLabels[d]).join(", ")}{!scheduled?" · Not scheduled today":""}</p><div className="mt-2 flex items-center gap-1.5">{Array.from({length:7},(_,offset)=>{const date=new Date();date.setDate(date.getDate()-(6-offset));const key=localDateKey(date);const done=habit.logs.includes(key);const day=weekdayLabels[date.getDay()].slice(0,1);return <button type="button" key={key} onClick={()=>toggleHabitDate(habit.id,key)} title={`${key}: ${done?"completed":"not completed"}`} aria-label={`${done?"Undo":"Log"} ${habit.name} for ${key}`} className={`grid h-6 w-6 place-items-center rounded-md border text-[9px] ${done?"border-emerald-400/40 bg-emerald-400/15 text-emerald-300":"border-white/10 text-muted hover:border-gold/40"}`}>{done?"✓":day}</button>})}<span className="ml-1 text-[9px] text-muted">Last 7 days</span></div></div><span className="text-xs text-gold"><Flame size={13} className="mr-1 inline"/> {calculateHabitStreak(habit)} scheduled-day streak</span><button onClick={()=>renameHabit(habit)} aria-label={`Rename ${habit.name}`} title="Rename habit" className="p-2 text-muted hover:text-gold"><Pencil size={14}/></button><button onClick={()=>setHabits(items=>items.filter(x=>x.id!==habit.id))} aria-label={`Delete ${habit.name}`} className="p-2 text-muted hover:text-rose-300"><Trash2 size={14}/></button></div>}) : <p className="py-8 text-center text-xs text-muted">Create a habit to start tracking your consistency.</p>}</div>
           </section>
-          <section id="journal" className="surface mt-5 rounded-2xl p-5 sm:p-6">
+          <section id="journal" className={`${page === "/journal" ? "" : "hidden"} surface mt-5 rounded-2xl p-5 sm:p-6`}>
             <p className="text-xs text-muted">PRIVATE NOTES</p><h2 className="mt-1 text-lg font-semibold">Journal</h2>
             <form onSubmit={addJournal} className="mt-4 space-y-3"><input value={journalTitle} onChange={e=>setJournalTitle(e.target.value)} maxLength={120} placeholder="Entry title (optional)" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><textarea required rows={4} maxLength={10000} value={journalContent} onChange={e=>setJournalContent(e.target.value)} placeholder="What's on your mind today?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><div className="flex flex-wrap items-center justify-between gap-3"><select value={journalMood} onChange={e=>setJournalMood(e.target.value)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs"><option>Great</option><option>Good</option><option>Okay</option><option>Low</option><option>Stressed</option></select><button className="rounded-lg bg-gold px-4 py-2.5 text-xs font-semibold text-black">Save entry</button></div></form>
             <div className="mt-5 grid gap-2 sm:grid-cols-[1fr_auto]"><input value={journalQuery} onChange={e=>setJournalQuery(e.target.value)} placeholder="Search journal entries" className="rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs outline-none focus:border-gold/50"/><input aria-label="Filter journal by date" type="date" value={journalDate} onChange={e=>setJournalDate(e.target.value)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2.5 text-xs text-[#d5d1c8]"/></div>
             <div className="mt-5 space-y-3">{visibleJournal.map(entry=><article key={entry.id} className="rounded-xl border border-white/[.07] bg-white/[.02] p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-medium">{entry.title}</p><p className="mt-1 text-[10px] text-muted">{new Date(entry.date).toLocaleString()} · {entry.mood}</p></div><div className="flex items-center gap-3"><button onClick={()=>editJournal(entry)} aria-label="Edit journal entry" className="text-muted hover:text-gold"><Pencil size={14}/></button><button onClick={()=>setJournal(items=>items.filter(x=>x.id!==entry.id))} aria-label="Delete journal entry" className="text-muted hover:text-rose-300"><Trash2 size={14}/></button></div></div><p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-[#c9c5bc]">{entry.content}</p></article>)}</div>
             {!visibleJournal.length && <p className="py-5 text-center text-xs text-muted">{journal.length ? "No entries match those filters." : "Your entries are saved to your private cloud workspace and included in backups."}</p>}
           </section>
-          <section id="reviews" className="surface mt-5 rounded-2xl p-5 sm:p-6">
+          <section id="reviews" className={`${page === "/reviews" ? "" : "hidden"} surface mt-5 rounded-2xl p-5 sm:p-6`}>
             <p className="text-xs text-muted">PAUSE · REFLECT · ADJUST</p><h2 className="mt-1 text-lg font-semibold">Reviews</h2>
             <form onSubmit={addReview} className="mt-4 space-y-3"><div className="flex flex-wrap gap-2"><select value={reviewPeriod} onChange={e=>setReviewPeriod(e.target.value)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs"><option>Weekly</option><option>Monthly</option><option>Quarterly</option><option>Yearly</option></select><select value={reviewRating} onChange={e=>setReviewRating(Number(e.target.value))} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs">{[1,2,3,4,5].map(n=><option key={n} value={n}>{reviewPeriod} rating: {n}/5</option>)}</select></div><textarea value={reviewWins} onChange={e=>setReviewWins(e.target.value)} rows={2} placeholder="What went well?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><textarea value={reviewLessons} onChange={e=>setReviewLessons(e.target.value)} rows={2} placeholder="What did you learn?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><textarea value={reviewNext} onChange={e=>setReviewNext(e.target.value)} rows={2} placeholder="What will you do next?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><button className="rounded-lg bg-gold px-4 py-2.5 text-xs font-semibold text-black">Save review</button></form>
             <div className="mt-5 space-y-3">{reviews.map(review=><article key={review.id} className="rounded-xl border border-white/[.07] p-4"><div className="flex justify-between gap-3"><p className="text-sm font-medium">{review.period} reflection · {review.rating}/5</p><button onClick={()=>setReviews(items=>items.filter(x=>x.id!==review.id))} aria-label="Delete review" className="text-muted hover:text-rose-300"><Trash2 size={14}/></button></div><p className="mt-1 text-[10px] text-muted">{new Date(review.date).toLocaleDateString()}</p>{review.wins&&<p className="mt-3 text-xs"><span className="text-gold">Wins:</span> {review.wins}</p>}{review.lessons&&<p className="mt-2 text-xs"><span className="text-gold">Lessons:</span> {review.lessons}</p>}{review.nextSteps&&<p className="mt-2 text-xs"><span className="text-gold">Next:</span> {review.nextSteps}</p>}</article>)}</div>
