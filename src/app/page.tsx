@@ -57,6 +57,54 @@ function isGoal(value: unknown): value is Goal {
     (item.milestones === undefined || (Array.isArray(item.milestones) && item.milestones.every((step) => !!step && typeof step === "object" && typeof (step as Record<string, unknown>).id === "string" && typeof (step as Record<string, unknown>).title === "string" && typeof (step as Record<string, unknown>).done === "boolean")));
 }
 
+function isHabit(value: unknown): value is Habit {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.id === "string" &&
+    typeof item.name === "string" &&
+    (item.frequency === "Daily" || item.frequency === "Weekly") &&
+    Array.isArray(item.days) &&
+    item.days.every((day) => Number.isInteger(day) && day >= 0 && day <= 6) &&
+    Array.isArray(item.logs) &&
+    item.logs.every((date) => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) &&
+    typeof item.createdAt === "string";
+}
+
+function isJournalEntry(value: unknown): value is JournalEntry {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.id === "string" &&
+    typeof item.title === "string" &&
+    typeof item.content === "string" &&
+    typeof item.mood === "string" &&
+    typeof item.date === "string" &&
+    !Number.isNaN(Date.parse(item.date));
+}
+
+function isReview(value: unknown): value is Review {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.id === "string" &&
+    typeof item.period === "string" &&
+    typeof item.wins === "string" &&
+    typeof item.lessons === "string" &&
+    typeof item.nextSteps === "string" &&
+    typeof item.rating === "number" &&
+    Number.isInteger(item.rating) && item.rating >= 1 && item.rating <= 5 &&
+    typeof item.date === "string" &&
+    !Number.isNaN(Date.parse(item.date));
+}
+
+function parseStoredArray<T>(raw: string | null, guard: (value: unknown) => value is T): T[] | null {
+  if (raw === null) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.every(guard) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 function formatDate(value: string) {
   if (!value) return "No deadline";
   const date = new Date(value + "T00:00:00");
@@ -100,22 +148,29 @@ export default function Home() {
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed: unknown = JSON.parse(saved);
-        if (Array.isArray(parsed)) setGoals(parsed.filter(isGoal).map((goal) => ({ ...goal, milestones: goal.milestones ?? [] })));
+      const savedGoals = window.localStorage.getItem(STORAGE_KEY);
+      if (savedGoals !== null) {
+        const parsed: unknown = JSON.parse(savedGoals);
+        if (Array.isArray(parsed) && parsed.every(isGoal)) {
+          setGoals(parsed.map((goal) => ({ ...goal, milestones: goal.milestones ?? [] })));
+        } else {
+          setNotice("Some saved resolutions were invalid and were not loaded. You can restore a backup using Import.");
+        }
       }
-      const savedHabits = localStorage.getItem(HABITS_KEY);
-      const savedJournal = localStorage.getItem(JOURNAL_KEY);
-      const savedReviews = localStorage.getItem(REVIEWS_KEY);
-      if (savedHabits) { const value: unknown = JSON.parse(savedHabits); if (Array.isArray(value)) setHabits(value.filter((x): x is Habit => !!x && typeof x.id === "string" && typeof x.name === "string" && Array.isArray(x.logs) && Array.isArray(x.days))); }
-      if (savedJournal) { const value: unknown = JSON.parse(savedJournal); if (Array.isArray(value)) setJournal(value.filter((x): x is JournalEntry => !!x && typeof x.id === "string" && typeof x.title === "string" && typeof x.content === "string" && typeof x.date === "string")); }
-      if (savedReviews) { const value: unknown = JSON.parse(savedReviews); if (Array.isArray(value)) setReviews(value.filter((x): x is Review => !!x && typeof x.id === "string" && typeof x.period === "string" && typeof x.wins === "string")); }
     } catch {
-      setNotice("Your saved data could not be read. You can restore a backup using Import.");
-    } finally {
-      setLoaded(true);
+      setNotice("Saved resolutions could not be read. You can restore a backup using Import.");
     }
+
+    const storedHabits = parseStoredArray(window.localStorage.getItem(HABITS_KEY), isHabit);
+    const storedJournal = parseStoredArray(window.localStorage.getItem(JOURNAL_KEY), isJournalEntry);
+    const storedReviews = parseStoredArray(window.localStorage.getItem(REVIEWS_KEY), isReview);
+    if (storedHabits) setHabits(storedHabits);
+    else setNotice("Saved habits could not be read. Other workspace data remains available.");
+    if (storedJournal) setJournal(storedJournal);
+    else setNotice("Saved journal entries could not be read. Other workspace data remains available.");
+    if (storedReviews) setReviews(storedReviews);
+    else setNotice("Saved reviews could not be read. Other workspace data remains available.");
+    setLoaded(true);
   }, []);
 
   useEffect(() => {
@@ -242,8 +297,23 @@ export default function Home() {
   }
 
   function habitStreak(habit: Habit) {
-    let cursor = new Date(); let streak = 0;
-    while (habit.logs.includes(localDateKey(cursor))) { streak++; cursor.setDate(cursor.getDate()-1); }
+    const completedDates = new Set(habit.logs);
+    const cursor = new Date();
+    const today = localDateKey(cursor);
+    const isScheduled = (date: Date) => habit.frequency === "Daily" || habit.days.includes(date.getDay());
+
+    // If today's scheduled check-in is still pending, preserve a streak through yesterday.
+    if (isScheduled(cursor) && !completedDates.has(today)) cursor.setDate(cursor.getDate() - 1);
+
+    let streak = 0;
+    while (true) {
+      if (isScheduled(cursor)) {
+        if (!completedDates.has(localDateKey(cursor))) break;
+        streak++;
+      }
+      cursor.setDate(cursor.getDate() - 1);
+      if (streak > 366) break;
+    }
     return streak;
   }
 
@@ -284,17 +354,41 @@ export default function Home() {
     if (!file) return;
     try {
       const parsed: unknown = JSON.parse(await file.text());
-      const items = Array.isArray(parsed)
-        ? parsed
-        : parsed && typeof parsed === "object" && Array.isArray((parsed as { resolutions?: unknown }).resolutions)
-          ? (parsed as { resolutions: unknown[] }).resolutions
-          : null;
-      if (!items || !items.every(isGoal)) throw new Error("Invalid backup format");
-      if (!window.confirm(`Import ${items.length} resolutions? This replaces the resolutions currently in this browser.`)) return;
-      setGoals(items);
-      setNotice(`Imported ${items.length} resolutions.`);
+
+      // Legacy exports were plain arrays containing resolutions only.
+      if (Array.isArray(parsed)) {
+        if (!parsed.every(isGoal)) throw new Error("Invalid legacy backup");
+        const importedGoals = parsed.map((goal) => ({ ...goal, milestones: goal.milestones ?? [] }));
+        if (!window.confirm(`Import ${importedGoals.length} resolutions? Existing habits, journal entries and reviews will be kept.`)) return;
+        setGoals(importedGoals);
+        setNotice(`Imported ${importedGoals.length} resolutions. Other workspace data was left unchanged.`);
+        return;
+      }
+
+      if (!parsed || typeof parsed !== "object") throw new Error("Invalid backup");
+      const backup = parsed as Record<string, unknown>;
+      if (backup.app !== "Project 365" || backup.version !== 1 ||
+          !Array.isArray(backup.resolutions) || !backup.resolutions.every(isGoal) ||
+          !Array.isArray(backup.habits) || !backup.habits.every(isHabit) ||
+          !Array.isArray(backup.journal) || !backup.journal.every(isJournalEntry) ||
+          !Array.isArray(backup.reviews) || !backup.reviews.every(isReview)) {
+        throw new Error("Invalid full workspace backup");
+      }
+
+      const importedGoals = (backup.resolutions as Goal[]).map((goal) => ({ ...goal, milestones: goal.milestones ?? [] }));
+      const importedHabits = backup.habits as Habit[];
+      const importedJournal = backup.journal as JournalEntry[];
+      const importedReviews = backup.reviews as Review[];
+      const total = importedGoals.length + importedHabits.length + importedJournal.length + importedReviews.length;
+      if (!window.confirm(`Restore the full workspace (${importedGoals.length} resolutions, ${importedHabits.length} habits, ${importedJournal.length} journal entries and ${importedReviews.length} reviews)? This replaces all current workspace data in this browser.`)) return;
+
+      setGoals(importedGoals);
+      setHabits(importedHabits);
+      setJournal(importedJournal);
+      setReviews(importedReviews);
+      setNotice(`Workspace restored successfully: ${total} items imported.`);
     } catch {
-      setNotice("Import failed. Choose a valid Project 365 JSON backup.");
+      setNotice("Import failed. Choose a valid Project 365 workspace backup.");
     } finally {
       event.target.value = "";
     }
@@ -391,7 +485,7 @@ export default function Home() {
             <p className="text-xs text-muted">CONSISTENCY BUILDER</p><h2 className="mt-1 text-lg font-semibold">Habits</h2>
             <form onSubmit={addHabit} className="mt-4 flex flex-col gap-2 sm:flex-row"><input required maxLength={80} value={habitName} onChange={e=>setHabitName(e.target.value)} placeholder="e.g. Read for 20 minutes" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none focus:border-gold/50"/><select value={habitFrequency} onChange={e=>setHabitFrequency(e.target.value as "Daily"|"Weekly")} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-3 text-sm"><option>Daily</option><option>Weekly</option></select><button className="rounded-lg bg-gold px-4 py-3 text-sm font-semibold text-black">Add habit</button></form>
             {habitFrequency === "Weekly" && <div className="mt-3 flex flex-wrap gap-2">{weekdayLabels.map((day,index)=><button type="button" key={day} onClick={()=>setHabitDays(ds=>ds.includes(index)?ds.filter(d=>d!==index):[...ds,index])} className={`rounded-lg border px-3 py-2 text-xs ${habitDays.includes(index)?"border-gold/40 bg-gold/10 text-gold":"border-white/10 text-muted"}`}>{day}</button>)}</div>}
-            <div className="mt-4 divide-y divide-white/[.06]">{habits.length ? habits.map(habit=>{const today=new Date().toLocaleDateString("en-CA");const checked=habit.logs.includes(today);return <div key={habit.id} className="flex items-center gap-3 py-3"><button onClick={()=>toggleHabit(habit)} aria-label={checked?"Undo today's check-in":"Check in today"} className={`grid h-7 w-7 place-items-center rounded-full border ${checked?"border-emerald-400 bg-emerald-400 text-black":"border-white/20 text-transparent"}`}><Check size={14}/></button><div className="min-w-0 flex-1"><p className="text-sm">{habit.name}</p><p className="mt-1 text-[10px] text-muted">{habit.frequency} · {habit.frequency==="Daily"?"Every day":habit.days.map(d=>weekdayLabels[d]).join(", ")}</p></div><span className="text-xs text-gold"><Flame size={13} className="mr-1 inline"/> {habitStreak(habit)} day streak</span><button onClick={()=>setHabits(items=>items.filter(x=>x.id!==habit.id))} aria-label={`Delete ${habit.name}`} className="p-2 text-muted hover:text-rose-300"><Trash2 size={14}/></button></div>}) : <p className="py-8 text-center text-xs text-muted">Create a habit to start tracking your consistency.</p>}</div>
+            <div className="mt-4 divide-y divide-white/[.06]">{habits.length ? habits.map(habit=>{const today=localDateKey();const checked=habit.logs.includes(today);const scheduled=habit.frequency==="Daily"||habit.days.includes(new Date().getDay());return <div key={habit.id} className="flex items-center gap-3 py-3"><button onClick={()=>toggleHabit(habit)} disabled={!scheduled} aria-label={checked?"Undo today's check-in":scheduled?"Check in today":"Not scheduled today"} title={!scheduled?"Not scheduled today":checked?"Undo today's check-in":"Check in today"} className={`grid h-7 w-7 place-items-center rounded-full border disabled:cursor-not-allowed disabled:opacity-30 ${checked?"border-emerald-400 bg-emerald-400 text-black":"border-white/20 text-transparent"}`}><Check size={14}/></button><div className="min-w-0 flex-1"><p className="text-sm">{habit.name}</p><p className="mt-1 text-[10px] text-muted">{habit.frequency} · {habit.frequency==="Daily"?"Every day":habit.days.map(d=>weekdayLabels[d]).join(", ")}{!scheduled?" · Not scheduled today":""}</p></div><span className="text-xs text-gold"><Flame size={13} className="mr-1 inline"/> {habitStreak(habit)} scheduled-day streak</span><button onClick={()=>setHabits(items=>items.filter(x=>x.id!==habit.id))} aria-label={`Delete ${habit.name}`} className="p-2 text-muted hover:text-rose-300"><Trash2 size={14}/></button></div>}) : <p className="py-8 text-center text-xs text-muted">Create a habit to start tracking your consistency.</p>}</div>
           </section>
           <section id="journal" className="surface mt-5 rounded-2xl p-5 sm:p-6">
             <p className="text-xs text-muted">PRIVATE NOTES</p><h2 className="mt-1 text-lg font-semibold">Journal</h2>
