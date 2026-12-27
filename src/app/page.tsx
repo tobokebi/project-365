@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { calculateHabitStreak, isHabitScheduledOn, localDateKey } from "@/lib/habits";
 import {
   Activity, BookOpen, CalendarDays, Check, CircleDollarSign, Compass,
   Download, Flame, GraduationCap, Heart, LayoutDashboard, Menu, Plus,
@@ -286,35 +287,9 @@ export default function Home() {
     setHabitName(""); setNotice("Habit created.");
   }
 
-  function localDateKey(date = new Date()) {
-    const year = date.getFullYear(); const month = String(date.getMonth()+1).padStart(2,"0"); const day = String(date.getDate()).padStart(2,"0");
-    return `${year}-${month}-${day}`;
-  }
-
   function toggleHabit(habit: Habit) {
     const today = localDateKey();
     setHabits(items => items.map(item => item.id === habit.id ? { ...item, logs: item.logs.includes(today) ? item.logs.filter(date => date !== today) : [...item.logs, today] } : item));
-  }
-
-  function habitStreak(habit: Habit) {
-    const completedDates = new Set(habit.logs);
-    const cursor = new Date();
-    const today = localDateKey(cursor);
-    const isScheduled = (date: Date) => habit.frequency === "Daily" || habit.days.includes(date.getDay());
-
-    // If today's scheduled check-in is still pending, preserve a streak through yesterday.
-    if (isScheduled(cursor) && !completedDates.has(today)) cursor.setDate(cursor.getDate() - 1);
-
-    let streak = 0;
-    while (true) {
-      if (isScheduled(cursor)) {
-        if (!completedDates.has(localDateKey(cursor))) break;
-        streak++;
-      }
-      cursor.setDate(cursor.getDate() - 1);
-      if (streak > 366) break;
-    }
-    return streak;
   }
 
   function addJournal(event: FormEvent<HTMLFormElement>) {
@@ -459,7 +434,7 @@ export default function Home() {
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2"><Search size={14} className="text-muted" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search resolutions" className="w-36 bg-transparent text-xs outline-none placeholder:text-muted" /></div>
                 <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs text-[#d5d1c8]"><option value="All">All status</option><option value="Active">Active</option><option value="Completed">Completed</option></select>
-                <button onClick={exportData} disabled={!loaded || goals.length === 0} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-[#d5d1c8] hover:bg-white/[.05] disabled:opacity-40"><Download size={14} /> Export</button>
+                <button onClick={exportData} disabled={!loaded || goals.length + habits.length + journal.length + reviews.length === 0} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-[#d5d1c8] hover:bg-white/[.05] disabled:opacity-40"><Download size={14} /> Export</button>
                 <button onClick={() => importRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-[#d5d1c8] hover:bg-white/[.05]"><Upload size={14} /> Import</button>
                 <input ref={importRef} type="file" accept="application/json,.json" className="hidden" onChange={importData} />
               </div>
@@ -485,7 +460,7 @@ export default function Home() {
             <p className="text-xs text-muted">CONSISTENCY BUILDER</p><h2 className="mt-1 text-lg font-semibold">Habits</h2>
             <form onSubmit={addHabit} className="mt-4 flex flex-col gap-2 sm:flex-row"><input required maxLength={80} value={habitName} onChange={e=>setHabitName(e.target.value)} placeholder="e.g. Read for 20 minutes" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none focus:border-gold/50"/><select value={habitFrequency} onChange={e=>setHabitFrequency(e.target.value as "Daily"|"Weekly")} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-3 text-sm"><option>Daily</option><option>Weekly</option></select><button className="rounded-lg bg-gold px-4 py-3 text-sm font-semibold text-black">Add habit</button></form>
             {habitFrequency === "Weekly" && <div className="mt-3 flex flex-wrap gap-2">{weekdayLabels.map((day,index)=><button type="button" key={day} onClick={()=>setHabitDays(ds=>ds.includes(index)?ds.filter(d=>d!==index):[...ds,index])} className={`rounded-lg border px-3 py-2 text-xs ${habitDays.includes(index)?"border-gold/40 bg-gold/10 text-gold":"border-white/10 text-muted"}`}>{day}</button>)}</div>}
-            <div className="mt-4 divide-y divide-white/[.06]">{habits.length ? habits.map(habit=>{const today=localDateKey();const checked=habit.logs.includes(today);const scheduled=habit.frequency==="Daily"||habit.days.includes(new Date().getDay());return <div key={habit.id} className="flex items-center gap-3 py-3"><button onClick={()=>toggleHabit(habit)} disabled={!scheduled} aria-label={checked?"Undo today's check-in":scheduled?"Check in today":"Not scheduled today"} title={!scheduled?"Not scheduled today":checked?"Undo today's check-in":"Check in today"} className={`grid h-7 w-7 place-items-center rounded-full border disabled:cursor-not-allowed disabled:opacity-30 ${checked?"border-emerald-400 bg-emerald-400 text-black":"border-white/20 text-transparent"}`}><Check size={14}/></button><div className="min-w-0 flex-1"><p className="text-sm">{habit.name}</p><p className="mt-1 text-[10px] text-muted">{habit.frequency} · {habit.frequency==="Daily"?"Every day":habit.days.map(d=>weekdayLabels[d]).join(", ")}{!scheduled?" · Not scheduled today":""}</p></div><span className="text-xs text-gold"><Flame size={13} className="mr-1 inline"/> {habitStreak(habit)} scheduled-day streak</span><button onClick={()=>setHabits(items=>items.filter(x=>x.id!==habit.id))} aria-label={`Delete ${habit.name}`} className="p-2 text-muted hover:text-rose-300"><Trash2 size={14}/></button></div>}) : <p className="py-8 text-center text-xs text-muted">Create a habit to start tracking your consistency.</p>}</div>
+            <div className="mt-4 divide-y divide-white/[.06]">{habits.length ? habits.map(habit=>{const today=localDateKey();const checked=habit.logs.includes(today);const scheduled=isHabitScheduledOn(habit);return <div key={habit.id} className="flex items-center gap-3 py-3"><button onClick={()=>toggleHabit(habit)} disabled={!scheduled} aria-label={checked?"Undo today's check-in":scheduled?"Check in today":"Not scheduled today"} title={!scheduled?"Not scheduled today":checked?"Undo today's check-in":"Check in today"} className={`grid h-7 w-7 place-items-center rounded-full border disabled:cursor-not-allowed disabled:opacity-30 ${checked?"border-emerald-400 bg-emerald-400 text-black":"border-white/20 text-transparent"}`}><Check size={14}/></button><div className="min-w-0 flex-1"><p className="text-sm">{habit.name}</p><p className="mt-1 text-[10px] text-muted">{habit.frequency} · {habit.frequency==="Daily"?"Every day":habit.days.map(d=>weekdayLabels[d]).join(", ")}{!scheduled?" · Not scheduled today":""}</p></div><span className="text-xs text-gold"><Flame size={13} className="mr-1 inline"/> {calculateHabitStreak(habit)} scheduled-day streak</span><button onClick={()=>setHabits(items=>items.filter(x=>x.id!==habit.id))} aria-label={`Delete ${habit.name}`} className="p-2 text-muted hover:text-rose-300"><Trash2 size={14}/></button></div>}) : <p className="py-8 text-center text-xs text-muted">Create a habit to start tracking your consistency.</p>}</div>
           </section>
           <section id="journal" className="surface mt-5 rounded-2xl p-5 sm:p-6">
             <p className="text-xs text-muted">PRIVATE NOTES</p><h2 className="mt-1 text-lg font-semibold">Journal</h2>
