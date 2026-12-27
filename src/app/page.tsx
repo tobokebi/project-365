@@ -428,6 +428,10 @@ export default function Home() {
     }
   }
 
+  if (authLoading) return <div className="grid min-h-screen place-items-center bg-[#090a0b] text-sm text-[#c9c5bc]">Checking your session…</div>;
+  if (!user) return <AuthScreen />;
+  if (!loaded) return <div className="grid min-h-screen place-items-center bg-[#090a0b] p-6 text-[#f4f1e9]"><div className="surface w-full max-w-md rounded-2xl p-6 text-center"><p className="text-sm font-semibold">{loadError ? "Could not load your workspace" : "Loading your workspace"}</p><p className="mt-2 text-xs text-[#969b9c]">{loadError || "Connecting to your private Project 365 data…"}</p>{loadError && <button onClick={() => setUser(current => current ? { ...current } : null)} className="mt-4 rounded-lg bg-[#d8b56b] px-4 py-2 text-xs font-semibold text-black">Retry</button>}</div></div>;
+
   return (
     <main className="min-h-screen bg-[radial-gradient(ellipse_at_80%_0%,rgba(146,111,53,.13),transparent_34%),#090a0b]">
       <div className="mx-auto flex min-h-screen max-w-[1440px]">
