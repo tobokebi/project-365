@@ -66,8 +66,9 @@ function isHabit(value: unknown): value is Habit {
     (item.frequency === "Daily" || item.frequency === "Weekly") &&
     Array.isArray(item.days) &&
     item.days.every((day) => Number.isInteger(day) && day >= 0 && day <= 6) &&
+    (item.frequency !== "Weekly" || (item.days.length > 0 && new Set(item.days).size === item.days.length)) &&
     Array.isArray(item.logs) &&
-    item.logs.every((date) => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) &&
+    item.logs.every((date) => typeof date === "string" && isValidDateKey(date)) &&
     typeof item.createdAt === "string";
 }
 
@@ -101,6 +102,21 @@ function parseStoredArray<T>(raw: string | null, guard: (value: unknown) => valu
   try {
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) && parsed.every(guard) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function isValidDateKey(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+function readStoredArray<T>(key: string, guard: (value: unknown) => value is T): T[] | null {
+  try {
+    return parseStoredArray(window.localStorage.getItem(key), guard);
   } catch {
     return null;
   }
@@ -162,9 +178,9 @@ export default function Home() {
       setNotice("Saved resolutions could not be read. You can restore a backup using Import.");
     }
 
-    const storedHabits = parseStoredArray(window.localStorage.getItem(HABITS_KEY), isHabit);
-    const storedJournal = parseStoredArray(window.localStorage.getItem(JOURNAL_KEY), isJournalEntry);
-    const storedReviews = parseStoredArray(window.localStorage.getItem(REVIEWS_KEY), isReview);
+    const storedHabits = readStoredArray(HABITS_KEY, isHabit);
+    const storedJournal = readStoredArray(JOURNAL_KEY, isJournalEntry);
+    const storedReviews = readStoredArray(REVIEWS_KEY, isReview);
     if (storedHabits) setHabits(storedHabits);
     else setNotice("Saved habits could not be read. Other workspace data remains available.");
     if (storedJournal) setJournal(storedJournal);
@@ -470,7 +486,7 @@ export default function Home() {
           </section>
           <section id="reviews" className="surface mt-5 rounded-2xl p-5 sm:p-6">
             <p className="text-xs text-muted">PAUSE · REFLECT · ADJUST</p><h2 className="mt-1 text-lg font-semibold">Reviews</h2>
-            <form onSubmit={addReview} className="mt-4 space-y-3"><div className="flex flex-wrap gap-2"><select value={reviewPeriod} onChange={e=>setReviewPeriod(e.target.value)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs"><option>Weekly</option><option>Monthly</option><option>Quarterly</option><option>Yearly</option></select><select value={reviewRating} onChange={e=>setReviewRating(Number(e.target.value))} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs">{[1,2,3,4,5].map(n=><option key={n} value={n}>Week rating: {n}/5</option>)}</select></div><textarea value={reviewWins} onChange={e=>setReviewWins(e.target.value)} rows={2} placeholder="What went well?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><textarea value={reviewLessons} onChange={e=>setReviewLessons(e.target.value)} rows={2} placeholder="What did you learn?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><textarea value={reviewNext} onChange={e=>setReviewNext(e.target.value)} rows={2} placeholder="What will you do next?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><button className="rounded-lg bg-gold px-4 py-2.5 text-xs font-semibold text-black">Save review</button></form>
+            <form onSubmit={addReview} className="mt-4 space-y-3"><div className="flex flex-wrap gap-2"><select value={reviewPeriod} onChange={e=>setReviewPeriod(e.target.value)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs"><option>Weekly</option><option>Monthly</option><option>Quarterly</option><option>Yearly</option></select><select value={reviewRating} onChange={e=>setReviewRating(Number(e.target.value))} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs">{[1,2,3,4,5].map(n=><option key={n} value={n}>{reviewPeriod} rating: {n}/5</option>)}</select></div><textarea value={reviewWins} onChange={e=>setReviewWins(e.target.value)} rows={2} placeholder="What went well?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><textarea value={reviewLessons} onChange={e=>setReviewLessons(e.target.value)} rows={2} placeholder="What did you learn?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><textarea value={reviewNext} onChange={e=>setReviewNext(e.target.value)} rows={2} placeholder="What will you do next?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><button className="rounded-lg bg-gold px-4 py-2.5 text-xs font-semibold text-black">Save review</button></form>
             <div className="mt-5 space-y-3">{reviews.map(review=><article key={review.id} className="rounded-xl border border-white/[.07] p-4"><div className="flex justify-between gap-3"><p className="text-sm font-medium">{review.period} reflection · {review.rating}/5</p><button onClick={()=>setReviews(items=>items.filter(x=>x.id!==review.id))} aria-label="Delete review" className="text-muted hover:text-rose-300"><Trash2 size={14}/></button></div><p className="mt-1 text-[10px] text-muted">{new Date(review.date).toLocaleDateString()}</p>{review.wins&&<p className="mt-3 text-xs"><span className="text-gold">Wins:</span> {review.wins}</p>}{review.lessons&&<p className="mt-2 text-xs"><span className="text-gold">Lessons:</span> {review.lessons}</p>}{review.nextSteps&&<p className="mt-2 text-xs"><span className="text-gold">Next:</span> {review.nextSteps}</p>}</article>)}</div>
           </section>
 
