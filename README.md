@@ -9,15 +9,15 @@ An open-source, self-hostable personal growth workspace for annual resolutions, 
 ## Principles
 
 - **No mandatory account:** start planning immediately, without registration.
-- **Private by default:** resolution data stays in the browser that created it.
-- **Local-first:** the current resolution MVP works without a hosted backend or database.
+- **Private by default:** workspace data stays in the browser that created it.
+- **Local-first:** the current workspace works without a hosted backend or database.
 - **Portable data:** export and restore a full JSON workspace backup whenever you need to move browsers or devices.
 - **Self-hostable:** run the app on infrastructure you control.
 - **Open source:** transparent development and community contributions.
 
 ## Stack
 
-Next.js App Router, TypeScript, React, Tailwind CSS, PostgreSQL, and Prisma ORM. PostgreSQL/Prisma are scaffolded for future optional server-side capabilities; the current resolution workflow does not require them.
+Next.js App Router, TypeScript, React, Tailwind CSS, PostgreSQL, and Prisma ORM. PostgreSQL/Prisma are scaffolded for future optional server-side capabilities; the current workspace does not require them.
 
 ## Quick start
 
@@ -38,7 +38,7 @@ Requirements: Bun (recommended) or Node.js 20.9+.
 
 ### Optional database development
 
-Docker Compose and PostgreSQL are included for upcoming server-side features. They are not required for the current local-first resolution manager.
+Docker Compose and PostgreSQL are included for upcoming server-side features. They are not required for the current local-first workspace.
 
 1. Copy `.env.example` to `.env` and configure the database values.
 2. Start PostgreSQL with `docker compose up -d db`.
