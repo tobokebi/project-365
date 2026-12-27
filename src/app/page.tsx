@@ -105,6 +105,12 @@ export default function Home() {
         const parsed: unknown = JSON.parse(saved);
         if (Array.isArray(parsed)) setGoals(parsed.filter(isGoal).map((goal) => ({ ...goal, milestones: goal.milestones ?? [] })));
       }
+      const savedHabits = localStorage.getItem(HABITS_KEY);
+      const savedJournal = localStorage.getItem(JOURNAL_KEY);
+      const savedReviews = localStorage.getItem(REVIEWS_KEY);
+      if (savedHabits) { const value: unknown = JSON.parse(savedHabits); if (Array.isArray(value)) setHabits(value.filter((x): x is Habit => !!x && typeof x.id === "string" && typeof x.name === "string" && Array.isArray(x.logs) && Array.isArray(x.days))); }
+      if (savedJournal) { const value: unknown = JSON.parse(savedJournal); if (Array.isArray(value)) setJournal(value.filter((x): x is JournalEntry => !!x && typeof x.id === "string" && typeof x.title === "string" && typeof x.content === "string" && typeof x.date === "string")); }
+      if (savedReviews) { const value: unknown = JSON.parse(savedReviews); if (Array.isArray(value)) setReviews(value.filter((x): x is Review => !!x && typeof x.id === "string" && typeof x.period === "string" && typeof x.wins === "string")); }
     } catch {
       setNotice("Your saved data could not be read. You can restore a backup using Import.");
     } finally {
@@ -213,6 +219,44 @@ export default function Home() {
     if (!target || !window.confirm(`Delete “${target.title}”? This cannot be undone unless you have a backup.`)) return;
     setGoals((items) => items.filter((item) => item.id !== id));
     setNotice("Resolution deleted.");
+  }
+
+
+  function addHabit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = habitName.trim();
+    if (!name) return;
+    if (habitFrequency === "Weekly" && habitDays.length === 0) { setNotice("Choose at least one day for a weekly habit."); return; }
+    setHabits(items => [{ id: crypto.randomUUID(), name, frequency: habitFrequency, days: habitFrequency === "Daily" ? [0,1,2,3,4,5,6] : [...habitDays], logs: [], createdAt: new Date().toISOString() }, ...items]);
+    setHabitName(""); setNotice("Habit created.");
+  }
+
+  function localDateKey(date = new Date()) {
+    const year = date.getFullYear(); const month = String(date.getMonth()+1).padStart(2,"0"); const day = String(date.getDate()).padStart(2,"0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function toggleHabit(habit: Habit) {
+    const today = localDateKey();
+    setHabits(items => items.map(item => item.id === habit.id ? { ...item, logs: item.logs.includes(today) ? item.logs.filter(date => date !== today) : [...item.logs, today] } : item));
+  }
+
+  function habitStreak(habit: Habit) {
+    let cursor = new Date(); let streak = 0;
+    while (habit.logs.includes(localDateKey(cursor))) { streak++; cursor.setDate(cursor.getDate()-1); }
+    return streak;
+  }
+
+  function addJournal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); const content = journalContent.trim(); if (!content) return;
+    setJournal(items => [{ id: crypto.randomUUID(), title: journalTitle.trim() || "Untitled entry", content, mood: journalMood, date: new Date().toISOString() }, ...items]);
+    setJournalTitle(""); setJournalContent(""); setNotice("Journal entry saved on this device.");
+  }
+
+  function addReview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setReviews(items => [{ id: crypto.randomUUID(), period: reviewPeriod, wins: reviewWins.trim(), lessons: reviewLessons.trim(), nextSteps: reviewNext.trim(), rating: reviewRating, date: new Date().toISOString() }, ...items]);
+    setReviewWins(""); setReviewLessons(""); setReviewNext(""); setNotice("Review saved.");
   }
 
   function exportData() {
