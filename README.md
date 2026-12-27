@@ -2,86 +2,96 @@
 
 **365 days. Your direction.**
 
-An open-source, self-hostable personal growth workspace for annual resolutions, habits, journaling, reviews, and progress analytics.
+An open-source personal growth workspace for annual resolutions, habits, journaling, periodic reviews, and progress analytics.
 
-> Status: local-first MVP. Resolutions, milestones, scheduled habits, journaling, periodic reviews, and full-workspace JSON backup/restore are implemented. Cloud sync and public sharing are intentionally outside the current MVP.
+> Status: Supabase-backed MVP. Accounts use Supabase Auth. Every user's workspace is stored in Supabase Postgres and protected by Row Level Security.
 
 ## Principles
 
-- **No mandatory account:** start planning immediately, without registration.
-- **Private by default:** workspace data stays in the browser that created it.
-- **Local-first:** the current workspace works without a hosted backend or database.
-- **Portable data:** export and restore a full JSON workspace backup whenever you need to move browsers or devices.
-- **Self-hostable:** run the app on infrastructure you control.
+- **Your account, your workspace:** sign in with email and password.
+- **Private by default:** database policies restrict every workspace row to its owner.
+- **Cloud persistence:** changes to resolutions, milestones, habits, journal entries, and reviews are saved to Supabase.
+- **Portable data:** export and restore a full JSON workspace backup at any time.
+- **Self-hostable:** use your own Supabase project and deploy the app wherever you choose.
 - **Open source:** transparent development and community contributions.
 
 ## Stack
 
-Next.js App Router, TypeScript, React, Tailwind CSS, PostgreSQL, and Prisma ORM. PostgreSQL/Prisma are scaffolded for future optional server-side capabilities; the current workspace does not require them.
+Next.js App Router, TypeScript, React, Tailwind CSS, Supabase Auth, Supabase Postgres, and the Supabase JavaScript client. The Prisma schema remains as a separate scaffold and is not used for application workspace persistence.
+
+## Supabase setup
+
+1. Create a project at [Supabase](https://supabase.com/dashboard).
+2. In the Supabase SQL Editor, run the migration in `supabase/migrations/20261227000000_create_workspaces.sql`. It creates the `workspaces` table, enables RLS, and adds owner-only policies.
+3. In **Project Settings → API**, copy the Project URL and the publishable key (or legacy anon key).
+4. Copy `.env.example` to `.env.local` and fill in:
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL="https://YOUR_PROJECT_REF.supabase.co"
+   NEXT_PUBLIC_SUPABASE_ANON_KEY="YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY"
+   ```
+5. In **Authentication → URL Configuration**, set the Site URL to your deployed app URL (for local development, `http://localhost:3000`). Add your deployed URL and `http://localhost:3000/**` to the allowed redirect URLs.
+6. In **Authentication → Providers → Email**, configure email/password sign-in. If email confirmation is enabled, new users must click the confirmation link before signing in.
+
+The browser uses only the Supabase publishable/anon key. **Never put a Supabase service-role key in a `NEXT_PUBLIC_*` variable or browser code.** The database's RLS policies are the security boundary for user data.
 
 ## Quick start
 
 Requirements: Bun (recommended) or Node.js 20.9+.
 
-1. Clone this repository.
-2. Install dependencies:
-   ```bash
-   bun install
-   ```
-   Use Bun consistently. The CI pipeline installs dependencies, generates Prisma Client, runs ESLint, typechecks, runs unit tests, builds the production app, and verifies the Docker image.
-3. Start the development server:
-   ```bash
-   bun run dev
-   ```
+```bash
+git clone https://github.com/tobokebi/project-365.git
+cd project-365
+cp .env.example .env.local
+# Add your Supabase project URL and publishable/anon key to .env.local
+bun install
+bun run dev
+```
 
-4. Open http://localhost:3000.
+Open http://localhost:3000, create an account, and start using your workspace.
 
-### Optional database development
+## Features
 
-Docker Compose and PostgreSQL are included for upcoming server-side features. They are not required for the current local-first workspace.
-
-1. Copy `.env.example` to `.env` and configure the database values.
-2. Start PostgreSQL with `docker compose up -d db`.
-3. Generate Prisma Client with `bun run db:generate`.
-4. Create a development migration with `bun run db:migrate`.
-
-## Current MVP features
-
-- Responsive dark dashboard and eight life areas.
+- Responsive dark dashboard and eight life-area categories.
 - Create, edit, complete, and delete resolutions.
-- Optional descriptions, target dates, and priorities.
+- Optional descriptions, target dates, priorities, and milestones.
 - Search and filter resolutions by life area and status.
 - Live completion statistics.
-- Browser-local persistence without registration.
-- Daily/weekly habit creation, check-ins, and current streaks.
+- Supabase email/password authentication.
+- Per-account cloud persistence for resolutions and milestones.
+- Daily/weekly habit schedules, check-ins, and streaks.
 - Private journal entries with mood tags.
 - Weekly, monthly, quarterly, and yearly reflections.
-- Full-workspace JSON export and restore across all local features.
+- Full-workspace JSON export and restore.
 
-## Storage and privacy notes
+## Data and security
 
-Resolutions, habits, journal entries, and reviews are stored in browser local storage on the current device/browser profile. They are not uploaded to a server or synced between devices. Clearing browser site data can erase the workspace, so export backups regularly. A full-workspace import replaces all four data collections after confirmation. Legacy resolution-only JSON exports remain importable without overwriting the other collections.
+The app stores one JSONB workspace row per authenticated user in `public.workspaces`. The row contains the user's resolutions, habits, journal entries, and reviews. The primary key references `auth.users(id)`, so deleting an Auth account cascades to its workspace row.
 
-Do not use a shared or public computer for private journal or personal information. Future cloud features must be optional and must clearly explain where data is stored.
+Row Level Security is enabled. Select, insert, and update policies all require `auth.uid() = user_id`; anonymous users have no table access. The app never uses a service-role key. Workspace writes are debounced briefly to avoid sending a database request for every keystroke.
+
+JSON backup/export remains available as a portability option. Importing a full workspace replaces the signed-in user's current workspace after confirmation.
+
+## Development checks
+
+```bash
+bun run lint
+bun run typecheck
+bun run test
+bun run build
+```
+
+CI runs dependency installation, Prisma client generation for the existing schema scaffold, lint, typecheck, unit tests, production build, and Docker image build.
 
 ## Roadmap
 
-- [x] Repository foundation and product documentation
-- [x] Dark responsive dashboard foundation
-- [x] Eight life-area categories
-- [x] Local resolution create/edit/complete/delete
-- [x] Search and category/status filters
-- [x] Browser persistence for resolutions
-- [x] JSON backup and restore
-- [x] Resolution milestones and individual step tracking
-- [x] PostgreSQL/Prisma schema draft
-- [x] Habit schedules and check-ins
-- [x] Private journal and periodic reviews
-- [x] Full-workspace backup and restore
-- [x] Automated tests for habit scheduling and streak calculations
-- [x] CI validation for dependency install, Prisma generation, typecheck, tests, and production build
-- [ ] Optional, self-hosted sync with explicit setup
-- [ ] Explicit opt-in public sharing
-- [ ] Production Docker deployment and deployment documentation
+- [x] Responsive dashboard and eight life areas
+- [x] Resolutions, milestones, habits, journal, and reviews
+- [x] Supabase email/password authentication
+- [x] Per-user cloud persistence
+- [x] Row Level Security policies
+- [x] Full-workspace JSON backup and restore
+- [ ] Password reset and account recovery UI
+- [ ] Optional public sharing with explicit opt-in
+- [ ] Production deployment guide
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines. Licensed under MIT; see [LICENSE](LICENSE).
