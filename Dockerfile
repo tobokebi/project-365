@@ -1,8 +1,8 @@
-FROM oven/bun:1.2-alpine AS base
+FROM oven/bun:1.4-alpine AS base
 WORKDIR /app
 FROM base AS deps
-COPY package.json bun.lock* ./
-RUN bun install --frozen-lockfile
+COPY package.json ./
+RUN bun install
 FROM base AS builder
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
