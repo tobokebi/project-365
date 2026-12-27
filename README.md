@@ -29,7 +29,7 @@ Next.js App Router, TypeScript, React, Tailwind CSS, Supabase Auth, Supabase Pos
    NEXT_PUBLIC_SUPABASE_URL="https://YOUR_PROJECT_REF.supabase.co"
    NEXT_PUBLIC_SUPABASE_ANON_KEY="YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY"
    ```
-5. In **Authentication → URL Configuration**, set the Site URL to your deployed app URL (for local development, `http://localhost:3000`). Add your deployed URL and `http://localhost:3000/**` to the allowed redirect URLs.
+5. In **Authentication → URL Configuration**, set the Site URL to your deployed app URL (for local development, `http://localhost:3000`). Add your deployed app wildcard (for example, `https://your-app.example.com/**`) and `http://localhost:3000/**` to the allowed redirect URLs. The password recovery flow returns to `/reset-password`.
 6. In **Authentication → Providers → Email**, enable email/password sign-in and keep **Confirm email** enabled.
 7. In **Authentication → Email Templates → Confirm sign up**, use `{{ .Token }}` in your HTML template (not `{{ .ConfirmationURL }}`) to display the six-digit code. Set the subject to something like `Your Project 365 verification code`. The app accepts this code during registration and verifies it with Supabase Auth. The Resend SMTP settings are used automatically.
 8. Add the app URL to **Authentication → URL Configuration**. The sign-up OTP flow does not need a confirmation redirect.
@@ -60,7 +60,11 @@ Open http://localhost:3000, create an account, and start using your workspace.
 - Create, edit, complete, and delete resolutions.
 - Optional descriptions, target dates, priorities, and milestones.
 - Search and filter resolutions by life area and status.
-- Live completion statistics.
+- Live completion statistics and a six-month activity heatmap.
+- Profile and account settings for display name, email, password, and sign-out.
+- Password recovery by email and secure password reset.
+- Habit rename, scheduled-day streaks, and an editable seven-day check-in history.
+- Journal search, date filtering, entry editing, and mood tags.
 - Supabase email/password authentication with six-digit email verification OTP, plus passwordless Google sign-in/sign-up.
 - Per-account cloud persistence for resolutions and milestones.
 - Daily/weekly habit schedules, check-ins, and streaks.
@@ -96,7 +100,10 @@ CI runs dependency installation, Prisma client generation for the existing schem
 - [x] Per-user cloud persistence
 - [x] Row Level Security policies
 - [x] Full-workspace JSON backup and restore
-- [ ] Password reset and account recovery UI
+- [x] Password reset and account recovery UI
+- [x] Profile and account settings
+- [x] Activity heatmap and expanded dashboard analytics
+- [x] Habit check-in history and journal search/date filtering
 - [ ] Optional public sharing with explicit opt-in
 - [ ] Production deployment guide
 
