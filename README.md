@@ -53,7 +53,10 @@ Docker Compose and PostgreSQL are included for upcoming server-side features. Th
 - Search and filter resolutions by life area and status.
 - Live completion statistics.
 - Browser-local persistence without registration.
-- Daily/weekly habit creation, check-ins, and current streaks.\n- Private journal entries with mood tags.\n- Weekly, monthly, quarterly, and yearly reflections.\n- Full-workspace JSON export and restore across all local features.
+- Daily/weekly habit creation, check-ins, and current streaks.
+- Private journal entries with mood tags.
+- Weekly, monthly, quarterly, and yearly reflections.
+- Full-workspace JSON export and restore across all local features.
 
 ## Storage and privacy notes
 
