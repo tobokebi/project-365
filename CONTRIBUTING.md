@@ -8,7 +8,7 @@ Thanks for helping improve Project 365.
 4. Install dependencies with `bun install` (Bun 1.4+) and configure `.env` only if working on database features.
 5. Start the app with `bun run dev`.
 6. Run `bun run db:generate` when changing Prisma schema.
-7. Run `bun run typecheck` and `bun run build` before opening a pull request.
+7. Run `bun run typecheck`, `bun run test`, and `bun run build` before opening a pull request.
 
 ## Product principles
 - Keep the core experience account-free and local-first.
