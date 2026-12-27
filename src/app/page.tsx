@@ -391,7 +391,7 @@ export default function Home() {
 
   function toggleHabitDate(habitId: string, date: string) {
     const today = localDateKey();
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || date > today) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) {
       setNotice("Future dates cannot be checked in. You can record today or correct a previous scheduled day.");
       return;
     }
