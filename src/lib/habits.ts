@@ -9,7 +9,7 @@ export function localDateKey(date: Date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-  return \`\${year}-\${month}-\${day}\`;
+  return `${year}-${month}-${day}`;
 }
 
 function isValidDateKey(value: string): boolean {
@@ -58,8 +58,8 @@ export function calculateLongestHabitStreak(habit: HabitSchedule): number {
   if (!completed.length) return 0;
   const logged = new Set(completed);
   const start = habitStartDate(habit);
-  const first = new Date(\`\${completed[0]}T00:00:00\`);
-  const last = new Date(\`\${completed[completed.length - 1]}T00:00:00\`);
+  const first = new Date(`${completed[0]}T00:00:00`);
+  const last = new Date(`${completed[completed.length - 1]}T00:00:00`);
   let best = 0;
   let current = 0;
 
