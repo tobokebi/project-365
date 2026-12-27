@@ -5,6 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import AuthScreen from "@/components/auth-screen";
 import ActivityHeatmap from "@/components/activity-heatmap";
+import DeeperAnalytics from "@/components/deeper-analytics";
 import CalendarTimeline, { type CalendarEvent } from "@/components/calendar-timeline";
 import { calculateHabitStreak, isHabitScheduledOn, localDateKey } from "@/lib/habits";
 import {
@@ -16,7 +17,7 @@ import {
 
 type Category = "Financial" | "Academic" | "Career" | "Personal" | "Health" | "Relationships" | "Creative" | "Spiritual";
 type Priority = "High" | "Medium" | "Low";
-type Milestone = { id: string; title: string; done: boolean };
+type Milestone = { id: string; title: string; done: boolean; deadline?: string };
 type Habit = { id: string; name: string; frequency: "Daily" | "Weekly"; days: number[]; logs: string[]; createdAt: string };
 type JournalEntry = { id: string; title: string; content: string; mood: string; date: string };
 type Review = { id: string; period: string; wins: string; lessons: string; nextSteps: string; rating: number; date: string };
@@ -30,6 +31,7 @@ type Goal = {
   done: boolean;
   createdAt: string;
   completedAt?: string;
+  archived?: boolean;
   milestones: Milestone[];
 };
 
@@ -57,7 +59,8 @@ function isGoal(value: unknown): value is Goal {
     typeof item.done === "boolean" &&
     typeof item.createdAt === "string" &&
     (item.completedAt === undefined || typeof item.completedAt === "string") &&
-    (item.milestones === undefined || (Array.isArray(item.milestones) && item.milestones.every((step) => !!step && typeof step === "object" && typeof (step as Record<string, unknown>).id === "string" && typeof (step as Record<string, unknown>).title === "string" && typeof (step as Record<string, unknown>).done === "boolean")));
+    (item.archived === undefined || typeof item.archived === "boolean") &&
+    (item.milestones === undefined || (Array.isArray(item.milestones) && item.milestones.every((step) => !!step && typeof step === "object" && typeof (step as Record<string, unknown>).id === "string" && typeof (step as Record<string, unknown>).title === "string" && typeof (step as Record<string, unknown>).done === "boolean" && ((step as Record<string, unknown>).deadline === undefined || typeof (step as Record<string, unknown>).deadline === "string"))));
 }
 
 function isHabit(value: unknown): value is Habit {
@@ -144,6 +147,8 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<Category | "All">("All");
   const [statusFilter, setStatusFilter] = useState<"All" | "Active" | "Completed">("All");
+  const [showArchived, setShowArchived] = useState(false);
+  const [prioritySort, setPrioritySort] = useState<"Default" | "High" | "Low">("Default");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<Category>("Personal");
@@ -256,8 +261,9 @@ export default function Home() {
     .filter((goal) => goal.title.toLowerCase().includes(query.toLowerCase()) ||
       goal.description.toLowerCase().includes(query.toLowerCase()))
     .filter((goal) => categoryFilter === "All" || goal.category === categoryFilter)
+    .filter((goal) => Boolean(goal.archived) === showArchived)
     .filter((goal) => statusFilter === "All" || (statusFilter === "Completed" ? goal.done : !goal.done))
-    .sort((a, b) => Number(a.done) - Number(b.done) || a.due.localeCompare(b.due)), [goals, query, categoryFilter, statusFilter]);
+    .sort((a, b) => prioritySort === "Default" ? Number(a.done) - Number(b.done) || a.due.localeCompare(b.due) : prioritySort === "High" ? ["High","Medium","Low"].indexOf(a.priority)-["High","Medium","Low"].indexOf(b.priority) : ["Low","Medium","High"].indexOf(a.priority)-["Low","Medium","High"].indexOf(b.priority)), [goals, query, categoryFilter, statusFilter, showArchived, prioritySort]);
   const activityDays = useMemo(() => {
     const counts = new Map<string, number>();
     const add = (date: string) => { const key = date.slice(0, 10); counts.set(key, (counts.get(key) ?? 0) + 1); };
@@ -354,6 +360,11 @@ export default function Home() {
     setGoals((items) => items.map((goal) => goal.id === goalId
       ? { ...goal, milestones: (goal.milestones ?? []).filter((step) => step.id !== milestoneId) }
       : goal));
+  }
+
+  function archiveGoal(id: string) {
+    setGoals(items => items.map(goal => goal.id === id ? { ...goal, archived: !goal.archived } : goal));
+    setNotice(goals.find(goal => goal.id === id)?.archived ? "Resolution restored." : "Resolution archived.");
   }
 
   function deleteGoal(id: string) {
@@ -542,6 +553,7 @@ export default function Home() {
           </div>
 
           <ActivityHeatmap days={activityDays} />
+          <DeeperAnalytics goals={goals} habits={habits} journal={journal} reviews={reviews} />
           <CalendarTimeline events={calendarEvents} />
 
           <section className="mt-5"><div className="mb-4"><p className="text-xs text-muted">LIFE AREAS</p><h2 className="mt-1 text-lg font-semibold">Eight dimensions of growth</h2></div>
@@ -553,6 +565,8 @@ export default function Home() {
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2"><Search size={14} className="text-muted" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search resolutions" className="w-36 bg-transparent text-xs outline-none placeholder:text-muted" /></div>
                 <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs text-[#d5d1c8]"><option value="All">All status</option><option value="Active">Active</option><option value="Completed">Completed</option></select>
+                <select aria-label="Sort resolutions by priority" value={prioritySort} onChange={event=>setPrioritySort(event.target.value as typeof prioritySort)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs text-[#d5d1c8]"><option value="Default">Default sort</option><option value="High">High priority first</option><option value="Low">Low priority first</option></select>
+                <button onClick={()=>setShowArchived(value=>!value)} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-[#d5d1c8]"><Archive size={13}/>{showArchived?"Show active":"Show archived"}</button>
                 <button onClick={exportData} disabled={!loaded || goals.length + habits.length + journal.length + reviews.length === 0} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-[#d5d1c8] hover:bg-white/[.05] disabled:opacity-40"><Download size={14} /> Export</button>
                 <button onClick={() => importRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-[#d5d1c8] hover:bg-white/[.05]"><Upload size={14} /> Import</button>
                 <input ref={importRef} type="file" accept="application/json,.json" className="hidden" onChange={importData} />
@@ -562,12 +576,12 @@ export default function Home() {
             <div className="mt-4 divide-y divide-white/[.06]">
               {!loaded ? <p className="py-10 text-center text-sm text-muted">Loading your workspace…</p> : filtered.length ? filtered.map((goal) => <div key={goal.id} className="group flex flex-wrap items-center gap-3 py-4">
                 <button onClick={() => toggleGoal(goal.id)} aria-label={goal.done ? "Mark as active" : "Mark as completed"} className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border transition ${goal.done ? "border-emerald-400 bg-emerald-400 text-black" : "border-white/20 text-transparent hover:border-gold"}`}><Check size={13} /></button>
-                <div className="min-w-0 flex-1"><p className={`text-sm ${goal.done ? "text-muted line-through" : "text-[#e9e5dc]"}`}>{goal.title}</p>{goal.description && <p className="mt-1 line-clamp-2 text-xs text-muted">{goal.description}</p>}<p className="mt-1 text-[10px] text-muted">{goal.category} · Due {formatDate(goal.due)}</p></div>
+                <div className="min-w-0 flex-1"><p className={`text-sm ${goal.done ? "text-muted line-through" : "text-[#e9e5dc]"}`}>{goal.title}</p>{goal.description && <p className="mt-1 line-clamp-2 text-xs text-muted">{goal.description}</p>}<p className="mt-1 text-[10px] text-muted">{goal.category} · Due {formatDate(goal.due)}{goal.archived?" · Archived":""}</p><div className="mt-2 h-1 max-w-40 overflow-hidden rounded-full bg-white/[.07]"><div className="h-full bg-emerald-400" style={{width:`${goal.done?100:(goal.milestones?.length?Math.round(goal.milestones.filter(step=>step.done).length/goal.milestones.length*100):0)}%`}}/></div><p className="mt-1 text-[9px] text-muted">{goal.done?100:(goal.milestones?.length?Math.round(goal.milestones.filter(step=>step.done).length/goal.milestones.length*100):0)}% progress from subtasks</p></div>
                 <span className="rounded-md bg-white/[.05] px-2 py-1 text-[10px] text-muted">{goal.priority}</span>
                 <button onClick={() => setExpandedId(expandedId === goal.id ? null : goal.id)} aria-expanded={expandedId === goal.id} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-[10px] text-muted hover:bg-white/[.05]"><ListChecks size={14} /> {(goal.milestones ?? []).filter((step) => step.done).length}/{(goal.milestones ?? []).length} <span className="hidden sm:inline">steps</span>{expandedId === goal.id ? <ChevronDown size={13} /> : <ChevronRight size={13} />}</button>
-                <div className="flex items-center gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100"><button onClick={() => openEdit(goal)} aria-label={`Edit ${goal.title}`} className="rounded-lg p-2 text-muted hover:bg-white/[.06] hover:text-white"><Pencil size={14} /></button><button onClick={() => deleteGoal(goal.id)} aria-label={`Delete ${goal.title}`} className="rounded-lg p-2 text-muted hover:bg-rose-400/10 hover:text-rose-300"><Trash2 size={14} /></button></div>
-                {expandedId === goal.id && <div className="w-full pl-9"><div className="mb-2 flex items-center justify-between"><p className="text-[10px] font-semibold uppercase tracking-[.16em] text-muted">Milestones</p><span className="text-[10px] text-muted">{(goal.milestones ?? []).length ? Math.round(((goal.milestones ?? []).filter((step) => step.done).length / (goal.milestones ?? []).length) * 100) : 0}% complete</span></div>
-                  {(goal.milestones ?? []).map((step) => <div key={step.id} className="flex items-center gap-2 py-2"><button onClick={() => toggleMilestone(goal.id, step.id)} aria-label={step.done ? "Reopen milestone" : "Complete milestone"} className={`grid h-4 w-4 place-items-center rounded border ${step.done ? "border-emerald-400 bg-emerald-400 text-black" : "border-white/20 text-transparent"}`}><Check size={10} /></button><span className={`flex-1 text-xs ${step.done ? "text-muted line-through" : "text-[#d5d1c8]"}`}>{step.title}</span><button onClick={() => removeMilestone(goal.id, step.id)} aria-label={`Remove milestone ${step.title}`} className="p-1 text-muted hover:text-rose-300"><X size={12} /></button></div>)}
+                <div className="flex items-center gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100"><button onClick={() => archiveGoal(goal.id)} aria-label={goal.archived?"Restore resolution":"Archive resolution"} title={goal.archived?"Restore":"Archive"} className="rounded-lg p-2 text-muted hover:text-gold"><Archive size={14}/></button><button onClick={() => openEdit(goal)} aria-label={`Edit ${goal.title}`} className="rounded-lg p-2 text-muted hover:bg-white/[.06] hover:text-white"><Pencil size={14} /></button><button onClick={() => deleteGoal(goal.id)} aria-label={`Delete ${goal.title}`} className="rounded-lg p-2 text-muted hover:bg-rose-400/10 hover:text-rose-300"><Trash2 size={14} /></button></div>
+                {expandedId === goal.id && <div className="w-full pl-9"><div className="mb-2 flex items-center justify-between"><p className="text-[10px] font-semibold uppercase tracking-[.16em] text-muted">Subtasks & milestones</p><span className="text-[10px] text-muted">{(goal.milestones ?? []).length ? Math.round(((goal.milestones ?? []).filter((step) => step.done).length / (goal.milestones ?? []).length) * 100) : 0}% complete</span></div>
+                  {(goal.milestones ?? []).map((step) => <div key={step.id} className="flex items-center gap-2 py-2"><button onClick={() => toggleMilestone(goal.id, step.id)} aria-label={step.done ? "Reopen milestone" : "Complete milestone"} className={`grid h-4 w-4 place-items-center rounded border ${step.done ? "border-emerald-400 bg-emerald-400 text-black" : "border-white/20 text-transparent"}`}><Check size={10} /></button><span className={`flex-1 text-xs ${step.done ? "text-muted line-through" : "text-[#d5d1c8]"}`}>{step.title}{step.deadline&&<span className="ml-2 text-[9px] text-gold">Due {formatDate(step.deadline)}</span>}</span><button onClick={() => removeMilestone(goal.id, step.id)} aria-label={`Remove milestone ${step.title}`} className="p-1 text-muted hover:text-rose-300"><X size={12} /></button></div>)}
                   <form onSubmit={(event) => { event.preventDefault(); addMilestone(goal.id); }} className="mt-2 flex gap-2"><input value={expandedId === goal.id ? milestoneDraft : ""} onChange={(event) => setMilestoneDraft(event.target.value)} maxLength={100} placeholder="Add a smaller step…" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs outline-none focus:border-gold/50" /><button type="submit" className="rounded-lg border border-gold/20 px-3 py-2 text-xs text-gold hover:bg-gold/[.06]"><Plus size={13} /></button></form>
                 </div>}
               </div>) : <div className="py-10 text-center"><div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-white/[.04] text-muted"><Archive size={19} /></div><p className="mt-3 text-sm font-medium">{goals.length ? "No matching resolutions" : "Your year starts here"}</p><p className="mt-1 text-xs text-muted">{goals.length ? "Try another search or filter." : "Add your first resolution and start shaping your 2027."}</p>{!goals.length && <button onClick={openCreate} className="mt-4 rounded-xl bg-gold px-4 py-2.5 text-xs font-semibold text-[#17130b]">Create your first resolution</button>}</div>}
