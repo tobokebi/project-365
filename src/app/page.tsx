@@ -1,6 +1,9 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import type { User } from "@supabase/supabase-js";
+import { getSupabaseBrowserClient } from "@/lib/supabase";
+import AuthScreen from "@/components/auth-screen";
 import { calculateHabitStreak, isHabitScheduledOn, localDateKey } from "@/lib/habits";
 import {
   Activity, BookOpen, CalendarDays, Check, CircleDollarSign, Compass,
@@ -27,10 +30,6 @@ type Goal = {
   milestones: Milestone[];
 };
 
-const STORAGE_KEY = "project-365.resolutions.v1";
-const HABITS_KEY = "project-365.habits.v1";
-const JOURNAL_KEY = "project-365.journal.v1";
-const REVIEWS_KEY = "project-365.reviews.v1";
 const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const categories: { name: Category; icon: typeof Target; tint: string }[] = [
   { name: "Financial", icon: CircleDollarSign, tint: "text-emerald-300" },
@@ -96,29 +95,11 @@ function isReview(value: unknown): value is Review {
     !Number.isNaN(Date.parse(item.date));
 }
 
-function parseStoredArray<T>(raw: string | null, guard: (value: unknown) => value is T): T[] | null {
-  if (raw === null) return [];
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.every(guard) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
 function isValidDateKey(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-}
-
-function readStoredArray<T>(key: string, guard: (value: unknown) => value is T): T[] | null {
-  try {
-    return parseStoredArray(window.localStorage.getItem(key), guard);
-  } catch {
-    return null;
-  }
 }
 
 function formatDate(value: string) {
@@ -146,6 +127,11 @@ export default function Home() {
   const [reviewNext, setReviewNext] = useState("");
   const [reviewRating, setReviewRating] = useState(3);
   const [loaded, setLoaded] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
+  const supabase = useMemo(() => getSupabaseBrowserClient(), []);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -163,41 +149,99 @@ export default function Home() {
   const importRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    try {
-      const savedGoals = window.localStorage.getItem(STORAGE_KEY);
-      if (savedGoals !== null) {
-        const parsed: unknown = JSON.parse(savedGoals);
-        if (Array.isArray(parsed) && parsed.every(isGoal)) {
-          setGoals(parsed.map((goal) => ({ ...goal, milestones: goal.milestones ?? [] })));
-        } else {
-          setNotice("Some saved resolutions were invalid and were not loaded. You can restore a backup using Import.");
-        }
-      }
-    } catch {
-      setNotice("Saved resolutions could not be read. You can restore a backup using Import.");
+    if (!supabase) {
+      setAuthLoading(false);
+      return;
     }
 
-    const storedHabits = readStoredArray(HABITS_KEY, isHabit);
-    const storedJournal = readStoredArray(JOURNAL_KEY, isJournalEntry);
-    const storedReviews = readStoredArray(REVIEWS_KEY, isReview);
-    if (storedHabits) setHabits(storedHabits);
-    else setNotice("Saved habits could not be read. Other workspace data remains available.");
-    if (storedJournal) setJournal(storedJournal);
-    else setNotice("Saved journal entries could not be read. Other workspace data remains available.");
-    if (storedReviews) setReviews(storedReviews);
-    else setNotice("Saved reviews could not be read. Other workspace data remains available.");
-    setLoaded(true);
-  }, []);
+    let active = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) setNotice(error.message);
+      setUser(data.session?.user ?? null);
+      setAuthLoading(false);
+    });
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      setAuthLoading(false);
+      if (!session) {
+        setGoals([]);
+        setHabits([]);
+        setJournal([]);
+        setReviews([]);
+        setLoaded(false);
+        setLoadError("");
+      }
+    });
+
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+    };
+  }, [supabase]);
 
   useEffect(() => {
-    if (!loaded) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(goals));
-    } catch {
-      setNotice("Browser storage is full or unavailable. Export a backup and free some storage.");
-    }
-  }, [goals, loaded]);
-  useEffect(() => { if (loaded) { try { localStorage.setItem(HABITS_KEY, JSON.stringify(habits)); localStorage.setItem(JOURNAL_KEY, JSON.stringify(journal)); localStorage.setItem(REVIEWS_KEY, JSON.stringify(reviews)); } catch { setNotice("Storage is full. Export a backup and free some browser storage."); } } }, [habits, journal, reviews, loaded]);
+    if (!supabase || !user) return;
+    let active = true;
+    setLoaded(false);
+    setLoadError("");
+    const loadWorkspace = async () => {
+      const { data, error } = await supabase
+        .from("workspaces")
+        .select("data")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (!active) return;
+      if (error) {
+        setLoadError(error.message);
+        return;
+      }
+
+      const workspace = data?.data as Record<string, unknown> | null;
+      if (workspace) {
+        const nextGoals = Array.isArray(workspace.resolutions) && workspace.resolutions.every(isGoal)
+          ? (workspace.resolutions as Goal[]).map((goal) => ({ ...goal, milestones: goal.milestones ?? [] }))
+          : [];
+        const nextHabits = Array.isArray(workspace.habits) && workspace.habits.every(isHabit) ? workspace.habits as Habit[] : [];
+        const nextJournal = Array.isArray(workspace.journal) && workspace.journal.every(isJournalEntry) ? workspace.journal as JournalEntry[] : [];
+        const nextReviews = Array.isArray(workspace.reviews) && workspace.reviews.every(isReview) ? workspace.reviews as Review[] : [];
+        setGoals(nextGoals);
+        setHabits(nextHabits);
+        setJournal(nextJournal);
+        setReviews(nextReviews);
+      } else {
+        setGoals([]);
+        setHabits([]);
+        setJournal([]);
+        setReviews([]);
+      }
+      setLoaded(true);
+      setSaveState("saved");
+    };
+
+    void loadWorkspace();
+    return () => { active = false; };
+  }, [supabase, user]);
+
+  useEffect(() => {
+    if (!loaded || !user || !supabase) return;
+    setSaveState("saving");
+    const timeout = window.setTimeout(async () => {
+      const { error } = await supabase.from("workspaces").upsert({
+        user_id: user.id,
+        data: { resolutions: goals, habits, journal, reviews },
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id" });
+      if (error) {
+        setSaveState("error");
+        setNotice("Cloud save failed. Check your connection; your changes are still on this screen.");
+      } else {
+        setSaveState("saved");
+      }
+    }, 650);
+    return () => window.clearTimeout(timeout);
+  }, [goals, habits, journal, reviews, loaded, user, supabase]);
 
   const completed = goals.filter((goal) => goal.done).length;
   const active = goals.length - completed;
@@ -387,6 +431,11 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-[radial-gradient(ellipse_at_80%_0%,rgba(146,111,53,.13),transparent_34%),#090a0b]">
       <div className="mx-auto flex min-h-screen max-w-[1440px]">
+        <div className="fixed right-4 top-4 z-30 flex items-center gap-3 rounded-xl border border-white/10 bg-[#101213]/95 px-3 py-2 text-[10px] text-[#c9c5bc] shadow-xl backdrop-blur">
+          <span className={saveState === "error" ? "text-rose-300" : saveState === "saving" ? "text-amber-200" : "text-emerald-300"}>{saveState === "error" ? "Cloud save issue" : saveState === "saving" ? "Saving…" : "All changes saved"}</span>
+          <span className="hidden sm:inline text-[#777d7d]">{user.email}</span>
+          <button onClick={async () => { await supabase?.auth.signOut(); }} className="border-l border-white/10 pl-3 text-[#e8cc91] hover:text-white">Sign out</button>
+        </div>
         <aside className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r border-white/[.07] bg-[#0c0e0f] p-5 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="flex items-center gap-3 px-2 py-3">
             <div className="grid h-10 w-10 place-items-center rounded-xl border border-gold/30 bg-gold/10 text-gold"><Target size={20} /></div>
@@ -468,7 +517,7 @@ export default function Home() {
                 </div>}
               </div>) : <div className="py-10 text-center"><div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-white/[.04] text-muted"><Archive size={19} /></div><p className="mt-3 text-sm font-medium">{goals.length ? "No matching resolutions" : "Your year starts here"}</p><p className="mt-1 text-xs text-muted">{goals.length ? "Try another search or filter." : "Add your first resolution and start shaping your 2027."}</p>{!goals.length && <button onClick={openCreate} className="mt-4 rounded-xl bg-gold px-4 py-2.5 text-xs font-semibold text-[#17130b]">Create your first resolution</button>}</div>}
             </div>
-            <p className="mt-3 text-[10px] text-muted">Your resolutions are stored in this browser. Export a backup before clearing browser data or moving devices.</p>
+            <p className="mt-3 text-[10px] text-muted">Your workspace is saved securely to your Project 365 account.</p>
           </section>
 
           <section id="habits" className="surface mt-5 rounded-2xl p-5 sm:p-6">
@@ -481,7 +530,7 @@ export default function Home() {
             <p className="text-xs text-muted">PRIVATE NOTES</p><h2 className="mt-1 text-lg font-semibold">Journal</h2>
             <form onSubmit={addJournal} className="mt-4 space-y-3"><input value={journalTitle} onChange={e=>setJournalTitle(e.target.value)} maxLength={120} placeholder="Entry title (optional)" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><textarea required rows={4} maxLength={10000} value={journalContent} onChange={e=>setJournalContent(e.target.value)} placeholder="What's on your mind today?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><div className="flex flex-wrap items-center justify-between gap-3"><select value={journalMood} onChange={e=>setJournalMood(e.target.value)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs"><option>Great</option><option>Good</option><option>Okay</option><option>Low</option><option>Stressed</option></select><button className="rounded-lg bg-gold px-4 py-2.5 text-xs font-semibold text-black">Save entry</button></div></form>
             <div className="mt-5 space-y-3">{journal.map(entry=><article key={entry.id} className="rounded-xl border border-white/[.07] bg-white/[.02] p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-medium">{entry.title}</p><p className="mt-1 text-[10px] text-muted">{new Date(entry.date).toLocaleString()} · {entry.mood}</p></div><button onClick={()=>setJournal(items=>items.filter(x=>x.id!==entry.id))} aria-label="Delete journal entry" className="text-muted hover:text-rose-300"><Trash2 size={14}/></button></div><p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-[#c9c5bc]">{entry.content}</p></article>)}</div>
-            {!journal.length && <p className="py-5 text-center text-xs text-muted">Your entries stay in this browser and are included in workspace backups.</p>}
+            {!journal.length && <p className="py-5 text-center text-xs text-muted">Your entries are saved to your private cloud workspace and included in backups.</p>}
           </section>
           <section id="reviews" className="surface mt-5 rounded-2xl p-5 sm:p-6">
             <p className="text-xs text-muted">PAUSE · REFLECT · ADJUST</p><h2 className="mt-1 text-lg font-semibold">Reviews</h2>
