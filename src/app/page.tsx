@@ -387,6 +387,22 @@ export default function Home() {
   }
 
   function toggleHabitDate(habitId: string, date: string) {
+    const today = localDateKey();
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || date > today) {
+      setNotice("Future dates cannot be checked in. You can record today or correct a previous scheduled day.");
+      return;
+    }
+    const [year, month, day] = date.split("-").map(Number);
+    const targetDate = new Date(year, month - 1, day);
+    if (targetDate.getFullYear() !== year || targetDate.getMonth() !== month - 1 || targetDate.getDate() !== day) {
+      setNotice("That date is not valid.");
+      return;
+    }
+    const habit = habits.find(item => item.id === habitId);
+    if (!habit || !isHabitScheduledOn(habit, targetDate)) {
+      setNotice("This habit is not scheduled for that day.");
+      return;
+    }
     setHabits(items => items.map(item => item.id === habitId
       ? { ...item, logs: item.logs.includes(date) ? item.logs.filter(value => value !== date) : [...item.logs, date] }
       : item));
