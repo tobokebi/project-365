@@ -5,6 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import AuthScreen from "@/components/auth-screen";
 import ActivityHeatmap from "@/components/activity-heatmap";
+import CalendarTimeline, { type CalendarEvent } from "@/components/calendar-timeline";
 import { calculateHabitStreak, isHabitScheduledOn, localDateKey } from "@/lib/habits";
 import {
   Activity, BookOpen, CalendarDays, Check, CircleDollarSign, Compass,
@@ -266,6 +267,17 @@ export default function Home() {
     reviews.forEach((review) => add(review.date));
     return Array.from(counts, ([date, count]) => ({ date, count }));
   }, [goals, habits, journal, reviews]);
+  const calendarEvents = useMemo<CalendarEvent[]>(() => {
+    const events: CalendarEvent[] = [];
+    goals.forEach((goal) => {
+      if (isValidDateKey(goal.due)) events.push({ id: `goal-due-${goal.id}`, date: goal.due, title: goal.title, kind: "Resolution", detail: `${goal.done ? "Completed resolution" : "Resolution deadline"} · ${goal.category}` });
+      if (goal.done && goal.completedAt) events.push({ id: `goal-done-${goal.id}`, date: goal.completedAt.slice(0, 10), title: goal.title, kind: "Resolution", detail: "Resolution completed" });
+    });
+    habits.forEach((habit) => habit.logs.forEach((date) => events.push({ id: `habit-${habit.id}-${date}`, date, title: habit.name, kind: "Habit", detail: "Habit check-in" })));
+    journal.forEach((entry) => events.push({ id: `journal-${entry.id}`, date: entry.date.slice(0, 10), title: entry.title, kind: "Journal", detail: entry.mood ? `Mood: ${entry.mood}` : undefined }));
+    reviews.forEach((review) => events.push({ id: `review-${review.id}`, date: review.date.slice(0, 10), title: `${review.period} reflection`, kind: "Review", detail: `Rating: ${review.rating}/5` }));
+    return events.filter((event) => isValidDateKey(event.date));
+  }, [goals, habits, journal, reviews]);
   const visibleJournal = journal.filter((entry) => (entry.title + " " + entry.content).toLowerCase().includes(journalQuery.toLowerCase()) && (!journalDate || entry.date.slice(0, 10) === journalDate));
 
   function openCreate() {
@@ -484,8 +496,8 @@ export default function Home() {
           </div>
           <div className="mt-12"><p className="px-3 text-[10px] font-semibold uppercase tracking-[.2em] text-muted">Workspace</p>
             <nav className="mt-3 space-y-1">
-              {[{ label: "Overview", icon: LayoutDashboard }, { label: "Resolutions", icon: Target }, { label: "Habits", icon: Activity }, { label: "Journal", icon: BookOpen }, { label: "Reviews", icon: CalendarDays }].map(({ label, icon: Icon }, index) =>
-                <a key={label} href={["#overview", "#resolutions", "#habits", "#journal", "#reviews"][index]} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm ${index === 0 ? "border border-gold/15 bg-gold/[.08] text-[#e8cc91]" : "text-[#969b9c] hover:bg-white/[.04]"}`}>
+              {[{ label: "Overview", icon: LayoutDashboard }, { label: "Resolutions", icon: Target }, { label: "Habits", icon: Activity }, { label: "Journal", icon: BookOpen }, { label: "Reviews", icon: CalendarDays }, { label: "Calendar", icon: CalendarDays }].map(({ label, icon: Icon }, index) =>
+                <a key={label} href={["#overview", "#resolutions", "#habits", "#journal", "#reviews", "#calendar"][index]} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm ${index === 0 ? "border border-gold/15 bg-gold/[.08] text-[#e8cc91]" : "text-[#969b9c] hover:bg-white/[.04]"}`}>
                   <Icon size={17} />{label}
                 </a>)}
             </nav>
@@ -530,6 +542,7 @@ export default function Home() {
           </div>
 
           <ActivityHeatmap days={activityDays} />
+          <CalendarTimeline events={calendarEvents} />
 
           <section className="mt-5"><div className="mb-4"><p className="text-xs text-muted">LIFE AREAS</p><h2 className="mt-1 text-lg font-semibold">Eight dimensions of growth</h2></div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{categories.map(({ name, icon: Icon, tint }) => { const count = goals.filter((goal) => goal.category === name).length; return <button key={name} onClick={() => setCategoryFilter(categoryFilter === name ? "All" : name)} className={`surface rounded-xl p-4 text-left transition hover:border-white/15 ${categoryFilter === name ? "border-gold/40 bg-gold/[.06]" : ""}`}><div className="flex items-center justify-between"><Icon size={18} className={tint} /><span className="text-[10px] text-muted">{count} goals</span></div><p className="mt-4 text-sm font-medium">{name}</p><div className="mt-3 h-1 rounded-full bg-white/[.07]"><div className="h-1 rounded-full bg-gold/70" style={{ width: goals.length ? (count / goals.length) * 100 + "%" : "0%" }} /></div></button>; })}</div>
