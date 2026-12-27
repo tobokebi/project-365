@@ -354,7 +354,7 @@ export default function Home() {
   function addJournal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const content = journalContent.trim(); if (!content) return;
     setJournal(items => [{ id: crypto.randomUUID(), title: journalTitle.trim() || "Untitled entry", content, mood: journalMood, date: new Date().toISOString() }, ...items]);
-    setJournalTitle(""); setJournalContent(""); setNotice("Journal entry saved on this device.");
+    setJournalTitle(""); setJournalContent(""); setNotice("Journal entry saved to your cloud workspace.");
   }
 
   function addReview(event: FormEvent<HTMLFormElement>) {
@@ -414,7 +414,7 @@ export default function Home() {
       const importedJournal = backup.journal as JournalEntry[];
       const importedReviews = backup.reviews as Review[];
       const total = importedGoals.length + importedHabits.length + importedJournal.length + importedReviews.length;
-      if (!window.confirm(`Restore the full workspace (${importedGoals.length} resolutions, ${importedHabits.length} habits, ${importedJournal.length} journal entries and ${importedReviews.length} reviews)? This replaces all current workspace data in this browser.`)) return;
+      if (!window.confirm(`Restore the full workspace (${importedGoals.length} resolutions, ${importedHabits.length} habits, ${importedJournal.length} journal entries and ${importedReviews.length} reviews)? This replaces all current workspace data in your account.`)) return;
 
       setGoals(importedGoals);
       setHabits(importedHabits);
@@ -455,7 +455,7 @@ export default function Home() {
             </nav>
           </div>
           <div className="mt-12 rounded-2xl border border-gold/15 bg-gradient-to-br from-gold/[.10] to-transparent p-4"><Sparkles size={17} className="text-gold" /><p className="mt-3 text-sm font-medium">Small steps count.</p><p className="mt-1 text-xs leading-5 text-muted">Consistency beats intensity. Keep showing up.</p></div>
-          <div className="absolute bottom-5 left-5 right-5 border-t border-white/[.07] pt-4"><p className="text-xs font-medium">Private workspace</p><p className="mt-1 text-[10px] text-muted">Saved in this browser · No account</p></div>
+          <div className="absolute bottom-5 left-5 right-5 border-t border-white/[.07] pt-4"><p className="text-xs font-medium">Private workspace</p><p className="mt-1 text-[10px] text-muted">Private cloud workspace · Synced to your account</p></div>
         </aside>
         {mobileOpen && <button onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-black/60 lg:hidden" aria-label="Close navigation" />}
 
