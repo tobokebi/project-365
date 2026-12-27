@@ -39,6 +39,8 @@ Next.js App Router, TypeScript, React, Tailwind CSS, Supabase Auth, Supabase Pos
 
 The browser uses only the Supabase publishable/anon key. **Never put a Supabase service-role key in a `NEXT_PUBLIC_*` variable or browser code.** The database's RLS policies are the security boundary for user data.
 
+For the account-deletion endpoint, also set `SUPABASE_SERVICE_ROLE_KEY` in the server environment (for example, your deployment provider's encrypted environment variables). This key is used only by the server route at `/api/account` after it validates the signed-in user's access token. Never expose it to the browser or commit a real key.
+
 ## Quick start
 
 Requirements: Bun (recommended) or Node.js 20.9+.
@@ -105,6 +107,10 @@ CI runs dependency installation, Prisma client generation for the existing schem
 - [x] Activity heatmap and deeper weekly/monthly analytics
 - [x] Resolution subtask progress, milestone deadlines, priority sorting, and archive
 - [x] Habit check-in history and journal search/date filtering
+- [x] Interactive calendar and yearly timeline
+- [x] Deeper analytics and habit consistency trends
+- [x] Resolution subtasks, deadlines, sorting, progress, and archive
+- [x] Session controls, connected provider status, and account deletion
 - [ ] Optional public sharing with explicit opt-in
 - [ ] Production deployment guide
 
