@@ -7,6 +7,7 @@ import AuthScreen from "@/components/auth-screen";
 import ActivityHeatmap from "@/components/activity-heatmap";
 import DeeperAnalytics from "@/components/deeper-analytics";
 import CalendarTimeline, { type CalendarEvent } from "@/components/calendar-timeline";
+import DeepAnalytics from "@/components/deep-analytics";
 import { calculateHabitStreak, isHabitScheduledOn, localDateKey } from "@/lib/habits";
 import {
   Activity, BookOpen, CalendarDays, Check, CircleDollarSign, Compass,
@@ -58,7 +59,7 @@ function isGoal(value: unknown): value is Goal {
     ["High", "Medium", "Low"].includes(String(item.priority)) &&
     typeof item.done === "boolean" &&
     typeof item.createdAt === "string" &&
-    (item.completedAt === undefined || typeof item.completedAt === "string") &&
+    (item.completedAt === undefined || typeof item.completedAt === "string") &&\n    (item.archived === undefined || typeof item.archived === "boolean") &&
     (item.archived === undefined || typeof item.archived === "boolean") &&
     (item.milestones === undefined || (Array.isArray(item.milestones) && item.milestones.every((step) => !!step && typeof step === "object" && typeof (step as Record<string, unknown>).id === "string" && typeof (step as Record<string, unknown>).title === "string" && typeof (step as Record<string, unknown>).done === "boolean" && ((step as Record<string, unknown>).deadline === undefined || typeof (step as Record<string, unknown>).deadline === "string"))));
 }
@@ -156,7 +157,7 @@ export default function Home() {
   const [priority, setPriority] = useState<Priority>("Medium");
   const [notice, setNotice] = useState("");
   const [milestoneDraft, setMilestoneDraft] = useState("");
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);\n  const [milestoneDueDraft, setMilestoneDueDraft] = useState("");\n  const [sortOrder, setSortOrder] = useState<"due" | "priority" | "created">("due");
   const importRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -344,7 +345,7 @@ export default function Home() {
     const cleanTitle = milestoneDraft.trim();
     if (!cleanTitle) return;
     setGoals((items) => items.map((goal) => goal.id === goalId
-      ? { ...goal, milestones: [...(goal.milestones ?? []), { id: crypto.randomUUID(), title: cleanTitle, done: false }] }
+      ? { ...goal, milestones: [...(goal.milestones ?? []), { id: crypto.randomUUID(), title: cleanTitle, done: false, ...(milestoneDueDraft ? { due: milestoneDueDraft } : {}) }] }
       : goal));
     setMilestoneDraft("");
     setNotice("Milestone added.");
@@ -367,7 +368,7 @@ export default function Home() {
     setNotice(goals.find(goal => goal.id === id)?.archived ? "Resolution restored." : "Resolution archived.");
   }
 
-  function deleteGoal(id: string) {
+  function toggleArchive(id: string) {\n    setGoals(items => items.map(goal => goal.id === id ? { ...goal, archived: !goal.archived } : goal));\n    setNotice("Resolution archive updated.");\n  }\n\n  function deleteGoal(id: string) {
     const target = goals.find((goal) => goal.id === id);
     if (!target || !window.confirm(`Delete “${target.title}”? This cannot be undone unless you have a backup.`)) return;
     setGoals((items) => items.filter((item) => item.id !== id));
@@ -552,7 +553,7 @@ export default function Home() {
             </section>
           </div>
 
-          <ActivityHeatmap days={activityDays} />
+          <ActivityHeatmap days={activityDays} />\n          <DeepAnalytics goals={goals} habits={habits} journal={journal} reviews={reviews} />
           <DeeperAnalytics goals={goals} habits={habits} journal={journal} reviews={reviews} />
           <CalendarTimeline events={calendarEvents} />
 
@@ -564,7 +565,7 @@ export default function Home() {
             <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs text-muted">THE PLAN</p><h2 className="mt-1 text-lg font-semibold">Your resolutions</h2></div>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2"><Search size={14} className="text-muted" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search resolutions" className="w-36 bg-transparent text-xs outline-none placeholder:text-muted" /></div>
-                <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs text-[#d5d1c8]"><option value="All">All status</option><option value="Active">Active</option><option value="Completed">Completed</option></select>
+                <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs text-[#d5d1c8]"><option value="All">All status</option><option value="Active">Active</option><option value="Completed">Completed</option><option value="Archived">Archived</option></select>\n                <select aria-label="Sort resolutions" value={sortOrder} onChange={event => setSortOrder(event.target.value as typeof sortOrder)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs text-[#d5d1c8]"><option value="due">Sort: deadline</option><option value="priority">Sort: priority</option><option value="created">Sort: newest</option></select>
                 <select aria-label="Sort resolutions by priority" value={prioritySort} onChange={event=>setPrioritySort(event.target.value as typeof prioritySort)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs text-[#d5d1c8]"><option value="Default">Default sort</option><option value="High">High priority first</option><option value="Low">Low priority first</option></select>
                 <button onClick={()=>setShowArchived(value=>!value)} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-[#d5d1c8]"><Archive size={13}/>{showArchived?"Show active":"Show archived"}</button>
                 <button onClick={exportData} disabled={!loaded || goals.length + habits.length + journal.length + reviews.length === 0} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-[#d5d1c8] hover:bg-white/[.05] disabled:opacity-40"><Download size={14} /> Export</button>
@@ -579,10 +580,10 @@ export default function Home() {
                 <div className="min-w-0 flex-1"><p className={`text-sm ${goal.done ? "text-muted line-through" : "text-[#e9e5dc]"}`}>{goal.title}</p>{goal.description && <p className="mt-1 line-clamp-2 text-xs text-muted">{goal.description}</p>}<p className="mt-1 text-[10px] text-muted">{goal.category} · Due {formatDate(goal.due)}{goal.archived?" · Archived":""}</p><div className="mt-2 h-1 max-w-40 overflow-hidden rounded-full bg-white/[.07]"><div className="h-full bg-emerald-400" style={{width:`${goal.done?100:(goal.milestones?.length?Math.round(goal.milestones.filter(step=>step.done).length/goal.milestones.length*100):0)}%`}}/></div><p className="mt-1 text-[9px] text-muted">{goal.done?100:(goal.milestones?.length?Math.round(goal.milestones.filter(step=>step.done).length/goal.milestones.length*100):0)}% progress from subtasks</p></div>
                 <span className="rounded-md bg-white/[.05] px-2 py-1 text-[10px] text-muted">{goal.priority}</span>
                 <button onClick={() => setExpandedId(expandedId === goal.id ? null : goal.id)} aria-expanded={expandedId === goal.id} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-[10px] text-muted hover:bg-white/[.05]"><ListChecks size={14} /> {(goal.milestones ?? []).filter((step) => step.done).length}/{(goal.milestones ?? []).length} <span className="hidden sm:inline">steps</span>{expandedId === goal.id ? <ChevronDown size={13} /> : <ChevronRight size={13} />}</button>
-                <div className="flex items-center gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100"><button onClick={() => archiveGoal(goal.id)} aria-label={goal.archived?"Restore resolution":"Archive resolution"} title={goal.archived?"Restore":"Archive"} className="rounded-lg p-2 text-muted hover:text-gold"><Archive size={14}/></button><button onClick={() => openEdit(goal)} aria-label={`Edit ${goal.title}`} className="rounded-lg p-2 text-muted hover:bg-white/[.06] hover:text-white"><Pencil size={14} /></button><button onClick={() => deleteGoal(goal.id)} aria-label={`Delete ${goal.title}`} className="rounded-lg p-2 text-muted hover:bg-rose-400/10 hover:text-rose-300"><Trash2 size={14} /></button></div>
+                <div className="flex items-center gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100"><button onClick={() => archiveGoal(goal.id)} aria-label={goal.archived?"Restore resolution":"Archive resolution"} title={goal.archived?"Restore":"Archive"} className="rounded-lg p-2 text-muted hover:text-gold"><Archive size={14}/></button><button onClick={() => toggleArchive(goal.id)} aria-label={goal.archived ? `Restore ${goal.title}` : `Archive ${goal.title}`} title={goal.archived ? "Restore" : "Archive"} className="rounded-lg p-2 text-muted hover:text-gold"><Archive size={14} /></button><button onClick={() => openEdit(goal)} aria-label={`Edit ${goal.title}`} className="rounded-lg p-2 text-muted hover:bg-white/[.06] hover:text-white"><Pencil size={14} /></button><button onClick={() => deleteGoal(goal.id)} aria-label={`Delete ${goal.title}`} className="rounded-lg p-2 text-muted hover:bg-rose-400/10 hover:text-rose-300"><Trash2 size={14} /></button></div>
                 {expandedId === goal.id && <div className="w-full pl-9"><div className="mb-2 flex items-center justify-between"><p className="text-[10px] font-semibold uppercase tracking-[.16em] text-muted">Subtasks & milestones</p><span className="text-[10px] text-muted">{(goal.milestones ?? []).length ? Math.round(((goal.milestones ?? []).filter((step) => step.done).length / (goal.milestones ?? []).length) * 100) : 0}% complete</span></div>
                   {(goal.milestones ?? []).map((step) => <div key={step.id} className="flex items-center gap-2 py-2"><button onClick={() => toggleMilestone(goal.id, step.id)} aria-label={step.done ? "Reopen milestone" : "Complete milestone"} className={`grid h-4 w-4 place-items-center rounded border ${step.done ? "border-emerald-400 bg-emerald-400 text-black" : "border-white/20 text-transparent"}`}><Check size={10} /></button><span className={`flex-1 text-xs ${step.done ? "text-muted line-through" : "text-[#d5d1c8]"}`}>{step.title}{step.deadline&&<span className="ml-2 text-[9px] text-gold">Due {formatDate(step.deadline)}</span>}</span><button onClick={() => removeMilestone(goal.id, step.id)} aria-label={`Remove milestone ${step.title}`} className="p-1 text-muted hover:text-rose-300"><X size={12} /></button></div>)}
-                  <form onSubmit={(event) => { event.preventDefault(); addMilestone(goal.id); }} className="mt-2 flex gap-2"><input value={expandedId === goal.id ? milestoneDraft : ""} onChange={(event) => setMilestoneDraft(event.target.value)} maxLength={100} placeholder="Add a smaller step…" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs outline-none focus:border-gold/50" /><button type="submit" className="rounded-lg border border-gold/20 px-3 py-2 text-xs text-gold hover:bg-gold/[.06]"><Plus size={13} /></button></form>
+                  <form onSubmit={(event) => { event.preventDefault(); addMilestone(goal.id); }} className="mt-2 flex gap-2"><input value={expandedId === goal.id ? milestoneDraft : ""} onChange={(event) => setMilestoneDraft(event.target.value)} maxLength={100} placeholder="Add a smaller step…" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs outline-none focus:border-gold/50" /><input aria-label="Milestone deadline" type="date" value={milestoneDueDraft} onChange={event => setMilestoneDueDraft(event.target.value)} className="w-32 rounded-lg border border-white/10 bg-black/20 px-2 py-2 text-[10px] text-[#d5d1c8]" /><button type="submit" className="rounded-lg border border-gold/20 px-3 py-2 text-xs text-gold hover:bg-gold/[.06]"><Plus size={13} /></button></form>
                 </div>}
               </div>) : <div className="py-10 text-center"><div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-white/[.04] text-muted"><Archive size={19} /></div><p className="mt-3 text-sm font-medium">{goals.length ? "No matching resolutions" : "Your year starts here"}</p><p className="mt-1 text-xs text-muted">{goals.length ? "Try another search or filter." : "Add your first resolution and start shaping your 2027."}</p>{!goals.length && <button onClick={openCreate} className="mt-4 rounded-xl bg-gold px-4 py-2.5 text-xs font-semibold text-[#17130b]">Create your first resolution</button>}</div>}
             </div>
