@@ -15,7 +15,6 @@ type Milestone = { id: string; title: string; done: boolean };
 type Habit = { id: string; name: string; frequency: "Daily" | "Weekly"; days: number[]; logs: string[]; createdAt: string };
 type JournalEntry = { id: string; title: string; content: string; mood: string; date: string };
 type Review = { id: string; period: string; wins: string; lessons: string; nextSteps: string; rating: number; date: string };
-type WorkspaceBackup = { app: string; version: number; exportedAt: string; resolutions: Goal[]; habits: Habit[]; journal: JournalEntry[]; reviews: Review[] };
 type Goal = {
   id: string;
   title: string;
