@@ -336,7 +336,7 @@ export default function Home() {
     link.href = url;
     link.download = `project-365-backup-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setNotice("Backup exported.");
   }
 
