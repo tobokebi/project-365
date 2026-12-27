@@ -59,7 +59,8 @@ function isGoal(value: unknown): value is Goal {
     ["High", "Medium", "Low"].includes(String(item.priority)) &&
     typeof item.done === "boolean" &&
     typeof item.createdAt === "string" &&
-    (item.completedAt === undefined || typeof item.completedAt === "string") &&\n    (item.archived === undefined || typeof item.archived === "boolean") &&
+    (item.completedAt === undefined || typeof item.completedAt === "string") &&
+    (item.archived === undefined || typeof item.archived === "boolean") &&
     (item.archived === undefined || typeof item.archived === "boolean") &&
     (item.milestones === undefined || (Array.isArray(item.milestones) && item.milestones.every((step) => !!step && typeof step === "object" && typeof (step as Record<string, unknown>).id === "string" && typeof (step as Record<string, unknown>).title === "string" && typeof (step as Record<string, unknown>).done === "boolean" && ((step as Record<string, unknown>).deadline === undefined || typeof (step as Record<string, unknown>).deadline === "string"))));
 }
@@ -157,7 +158,9 @@ export default function Home() {
   const [priority, setPriority] = useState<Priority>("Medium");
   const [notice, setNotice] = useState("");
   const [milestoneDraft, setMilestoneDraft] = useState("");
-  const [expandedId, setExpandedId] = useState<string | null>(null);\n  const [milestoneDueDraft, setMilestoneDueDraft] = useState("");\n  const [sortOrder, setSortOrder] = useState<"due" | "priority" | "created">("due");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [milestoneDueDraft, setMilestoneDueDraft] = useState("");
+  const [sortOrder, setSortOrder] = useState<"due" | "priority" | "created">("due");
   const importRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -554,7 +557,8 @@ export default function Home() {
             </section>
           </div>
 
-          <ActivityHeatmap days={activityDays} />\n          <DeepAnalytics goals={goals} habits={habits} journal={journal} reviews={reviews} />
+          <ActivityHeatmap days={activityDays} />
+          <DeepAnalytics goals={goals} habits={habits} journal={journal} reviews={reviews} />
           <DeeperAnalytics goals={goals} habits={habits} journal={journal} reviews={reviews} />
           <CalendarTimeline events={calendarEvents} />
 
@@ -566,7 +570,8 @@ export default function Home() {
             <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs text-muted">THE PLAN</p><h2 className="mt-1 text-lg font-semibold">Your resolutions</h2></div>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2"><Search size={14} className="text-muted" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search resolutions" className="w-36 bg-transparent text-xs outline-none placeholder:text-muted" /></div>
-                <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs text-[#d5d1c8]"><option value="All">All status</option><option value="Active">Active</option><option value="Completed">Completed</option><option value="Archived">Archived</option></select>\n                <select aria-label="Sort resolutions" value={sortOrder} onChange={event => setSortOrder(event.target.value as typeof sortOrder)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs text-[#d5d1c8]"><option value="due">Sort: deadline</option><option value="priority">Sort: priority</option><option value="created">Sort: newest</option></select>
+                <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs text-[#d5d1c8]"><option value="All">All status</option><option value="Active">Active</option><option value="Completed">Completed</option><option value="Archived">Archived</option></select>
+                <select aria-label="Sort resolutions" value={sortOrder} onChange={event => setSortOrder(event.target.value as typeof sortOrder)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs text-[#d5d1c8]"><option value="due">Sort: deadline</option><option value="priority">Sort: priority</option><option value="created">Sort: newest</option></select>
                 <select aria-label="Sort resolutions by priority" value={prioritySort} onChange={event=>setPrioritySort(event.target.value as typeof prioritySort)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs text-[#d5d1c8]"><option value="Default">Default sort</option><option value="High">High priority first</option><option value="Low">Low priority first</option></select>
                 <button onClick={()=>setShowArchived(value=>!value)} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-[#d5d1c8]"><Archive size={13}/>{showArchived?"Show active":"Show archived"}</button>
                 <button onClick={exportData} disabled={!loaded || goals.length + habits.length + journal.length + reviews.length === 0} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-[#d5d1c8] hover:bg-white/[.05] disabled:opacity-40"><Download size={14} /> Export</button>
