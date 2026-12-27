@@ -9,6 +9,8 @@ export default function AuthScreen() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [otp, setOtp] = useState("");
+  const [awaitingOtp, setAwaitingOtp] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -24,11 +26,11 @@ export default function AuthScreen() {
         const { data, error: authError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: window.location.origin },
         });
         if (authError) throw authError;
         if (!data.session) {
-          setMessage("Account created. Check your email for the confirmation link, then come back to sign in.");
+          setAwaitingOtp(true);
+          setMessage("We sent a 6-digit verification code to your email. Enter it below to activate your account.");
         } else {
           setMessage("Account created. Opening your workspace…");
         }
@@ -46,6 +48,31 @@ export default function AuthScreen() {
     }
   }
 
+
+  async function verifySignupOtp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const { error: verifyError } = await supabase.auth.verifyOtp({ email: email.trim(), token: otp.trim(), type: "signup" });
+      if (verifyError) throw verifyError;
+      setMessage("Email verified. Opening your workspace…");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "That code could not be verified. Try again.");
+    } finally { setBusy(false); }
+  }
+
+  async function resendSignupOtp() {
+    if (!supabase) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const { error: resendError } = await supabase.auth.resend({ type: "signup", email: email.trim() });
+      if (resendError) throw resendError;
+      setMessage("A fresh verification code has been sent. Check your inbox.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not resend the code. Please try again.");
+    } finally { setBusy(false); }
+  }
   return (
     <main className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_80%_0%,rgba(146,111,53,.16),transparent_36%),#090a0b] px-5 py-10 text-[#f4f1e9]">
       <section className="surface w-full max-w-md rounded-3xl p-7 sm:p-9">
@@ -62,21 +89,31 @@ export default function AuthScreen() {
             Supabase is not configured yet. Add <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to your environment, then restart the app.
           </div>
         ) : (
-          <form onSubmit={submit} className="mt-7 space-y-4">
-            <label className="block text-xs text-[#c9c5bc]">Email address
-              <input required type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white outline-none transition focus:border-[#d8b56b]/60" />
-            </label>
-            <label className="block text-xs text-[#c9c5bc]">Password
-              <input required minLength={8} type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={event => setPassword(event.target.value)} placeholder="At least 8 characters" className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white outline-none transition focus:border-[#d8b56b]/60" />
-            </label>
-            {error && <p role="alert" className="rounded-lg border border-rose-300/20 bg-rose-300/[.06] p-3 text-xs text-rose-200">{error}</p>}
-            {message && <p role="status" className="rounded-lg border border-emerald-300/20 bg-emerald-300/[.06] p-3 text-xs leading-5 text-emerald-200">{message}</p>}
-            <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#d8b56b] px-4 py-3.5 text-sm font-semibold text-[#17130b] transition hover:bg-[#e6c783] disabled:cursor-wait disabled:opacity-60">
-              {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"} {!busy && <ArrowRight size={16} />}
-            </button>
-          </form>
+          {awaitingOtp ? (
+            <form onSubmit={verifySignupOtp} className="mt-7 space-y-4">
+              <label className="block text-xs text-[#c9c5bc]">6-digit email verification code
+                <input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} value={otp} onChange={event => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-4 text-center text-2xl tracking-[.5em] text-white outline-none transition focus:border-[#d8b56b]/60" />
+              </label>
+              {error && <p role="alert" className="rounded-lg border border-rose-300/20 bg-rose-300/[.06] p-3 text-xs text-rose-200">{error}</p>}
+              {message && <p role="status" className="rounded-lg border border-emerald-300/20 bg-emerald-300/[.06] p-3 text-xs leading-5 text-emerald-200">{message}</p>}
+              <button disabled={busy || otp.length !== 6} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#d8b56b] px-4 py-3.5 text-sm font-semibold text-[#17130b] transition hover:bg-[#e6c783] disabled:cursor-wait disabled:opacity-60">{busy ? "Verifying…" : "Verify email"} {!busy && <ArrowRight size={16} />}</button>
+              <button type="button" disabled={busy} onClick={resendSignupOtp} className="w-full text-center text-xs text-[#d8b56b] hover:text-[#e8cc91] disabled:opacity-50">Resend verification code</button>
+            </form>
+          ) : (
+            <form onSubmit={submit} className="mt-7 space-y-4">
+              <label className="block text-xs text-[#c9c5bc]">Email address
+                <input required type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white outline-none transition focus:border-[#d8b56b]/60" />
+              </label>
+              <label className="block text-xs text-[#c9c5bc]">Password
+                <input required minLength={8} type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={event => setPassword(event.target.value)} placeholder="At least 8 characters" className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white outline-none transition focus:border-[#d8b56b]/60" />
+              </label>
+              {error && <p role="alert" className="rounded-lg border border-rose-300/20 bg-rose-300/[.06] p-3 text-xs text-rose-200">{error}</p>}
+              {message && <p role="status" className="rounded-lg border border-emerald-300/20 bg-emerald-300/[.06] p-3 text-xs leading-5 text-emerald-200">{message}</p>}
+              <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#d8b56b] px-4 py-3.5 text-sm font-semibold text-[#17130b] transition hover:bg-[#e6c783] disabled:cursor-wait disabled:opacity-60">{busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"} {!busy && <ArrowRight size={16} />}</button>
+            </form>
+          )}
         )}
-        {supabase && <button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setMessage(""); }} className="mt-6 w-full text-center text-xs text-[#969b9c] hover:text-[#e8cc91]">
+        {supabase && !awaitingOtp && <button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setMessage(""); }} className="mt-6 w-full text-center text-xs text-[#969b9c] hover:text-[#e8cc91]">
           {mode === "signin" ? "New to Project 365? Create an account" : "Already have an account? Sign in"}
         </button>}
         <p className="mt-8 flex items-center justify-center gap-2 text-[10px] text-[#777d7d]"><LockKeyhole size={12} /> Private workspace · Secured by Supabase Auth</p>
