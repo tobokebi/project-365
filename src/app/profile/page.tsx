@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, KeyRound, LogOut, Save, ShieldCheck, UserRound, Trash2, Monitor } from "lucide-react";
+import { ArrowLeft, KeyRound, LogOut, Save, ShieldCheck, UserRound, Trash2, Monitor, Globe } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import AuthScreen from "@/components/auth-screen";
