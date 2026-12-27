@@ -78,7 +78,7 @@ Open http://localhost:3000, create an account, and start using your workspace.
 
 The app stores one JSONB workspace row per authenticated user in `public.workspaces`. The row contains the user's resolutions, habits, journal entries, and reviews. The primary key references `auth.users(id)`, so deleting an Auth account cascades to its workspace row.
 
-Row Level Security is enabled. Select, insert, and update policies all require `auth.uid() = user_id`; anonymous users have no table access. The app never uses a service-role key. Workspace writes are debounced briefly to avoid sending a database request for every keystroke.
+Row Level Security is enabled. Select, insert, and update policies all require `auth.uid() = user_id`; anonymous users have no table access. The browser never receives or uses the service-role key. The server-side account deletion endpoint uses it only after validating the caller’s access token. Workspace writes are debounced briefly to avoid sending a database request for every keystroke.
 
 JSON backup/export remains available as a portability option. Importing a full workspace replaces the signed-in user's current workspace after confirmation.
 
@@ -104,12 +104,10 @@ CI runs dependency installation, Prisma client generation for the existing schem
 - [x] Full-workspace JSON backup and restore
 - [x] Password reset and account recovery UI
 - [x] Profile, connected-provider status, session management, and account deletion
-- [x] Activity heatmap and deeper weekly/monthly analytics
-- [x] Resolution subtask progress, milestone deadlines, priority sorting, and archive
+- [x] Activity heatmap, weekly/monthly trends, habit consistency, streaks, and category breakdowns
+- [x] Resolution subtasks, milestone deadlines, progress, priority sorting, and archive
 - [x] Habit check-in history and journal search/date filtering
 - [x] Interactive calendar and yearly timeline
-- [x] Deeper analytics and habit consistency trends
-- [x] Resolution subtasks, deadlines, sorting, progress, and archive
 - [x] Session controls, connected provider status, and account deletion
 - [ ] Optional public sharing with explicit opt-in
 - [ ] Production deployment guide
