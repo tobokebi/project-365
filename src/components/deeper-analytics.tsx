@@ -12,7 +12,7 @@ function scheduledDays(habit:Habit, from:Date, to:Date){let count=0;const cursor
 
 export default function DeeperAnalytics({goals,habits,journal,reviews}:Props){
  const [range,setRange]=useState<"12 weeks"|"12 months">("12 weeks");
- const now=new Date(); const start=new Date(now); start.setDate(1); start.setMonth(now.getMonth()-11);
+ const now=new Date();
  const activeGoals=goals.filter(g=>!g.archived);
  const completed=activeGoals.filter(g=>g.done).length;
  const categoryRows=useMemo(()=>Array.from(new Set(activeGoals.map(g=>g.category))).map(category=>{const items=activeGoals.filter(g=>g.category===category);return {category,total:items.length,done:items.filter(g=>g.done).length};}).sort((a,b)=>b.total-a.total),[activeGoals]);
