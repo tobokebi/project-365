@@ -16,6 +16,7 @@ jobs:
       - run: bun install
       - run: bun run db:generate
       - run: bun run typecheck
+      - run: bun run test
       - run: bun run build
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/project365
