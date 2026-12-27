@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import AuthScreen from "@/components/auth-screen";
+import ActivityHeatmap from "@/components/activity-heatmap";
 import { calculateHabitStreak, isHabitScheduledOn, localDateKey } from "@/lib/habits";
 import {
   Activity, BookOpen, CalendarDays, Check, CircleDollarSign, Compass,
@@ -121,6 +122,8 @@ export default function Home() {
   const [journalTitle, setJournalTitle] = useState("");
   const [journalContent, setJournalContent] = useState("");
   const [journalMood, setJournalMood] = useState("Good");
+  const [journalQuery, setJournalQuery] = useState("");
+  const [journalDate, setJournalDate] = useState("");
   const [reviewPeriod, setReviewPeriod] = useState("Weekly");
   const [reviewWins, setReviewWins] = useState("");
   const [reviewLessons, setReviewLessons] = useState("");
@@ -252,6 +255,15 @@ export default function Home() {
     .filter((goal) => categoryFilter === "All" || goal.category === categoryFilter)
     .filter((goal) => statusFilter === "All" || (statusFilter === "Completed" ? goal.done : !goal.done))
     .sort((a, b) => Number(a.done) - Number(b.done) || a.due.localeCompare(b.due)), [goals, query, categoryFilter, statusFilter]);
+  const activityDays = useMemo(() => {
+    const counts = new Map<string, number>();
+    const add = (date: string) => { const key = date.slice(0, 10); counts.set(key, (counts.get(key) ?? 0) + 1); };
+    habits.forEach((habit) => habit.logs.forEach(add));
+    journal.forEach((entry) => add(entry.date));
+    reviews.forEach((review) => add(review.date));
+    return Array.from(counts, ([date, count]) => ({ date, count }));
+  }, [habits, journal, reviews]);
+  const visibleJournal = journal.filter((entry) => (entry.title + " " + entry.content).toLowerCase().includes(journalQuery.toLowerCase()) && (!journalDate || entry.date.slice(0, 10) === journalDate));
 
   function openCreate() {
     setEditingId(null);
@@ -465,7 +477,7 @@ export default function Home() {
               <button onClick={() => setMobileOpen(true)} className="rounded-lg border border-white/10 p-2 text-muted lg:hidden" aria-label="Open menu"><Menu size={18} /></button>
               <div><p className="text-xs text-muted">2027 · YOUR YEAR</p><p className="mt-1 text-sm text-[#d5d1c8]">Your year, intentionally designed.</p></div>
             </div>
-            <span className="rounded-full border border-emerald-400/20 bg-emerald-400/[.07] px-3 py-1.5 text-[10px] text-emerald-300">● PRIVATE WORKSPACE</span>
+            <div className="flex items-center gap-2"><a href="/profile" className="rounded-xl border border-white/10 px-3 py-2 text-xs text-[#c9c5bc] hover:border-gold/30 hover:text-[#e8cc91]">Profile & settings</a><span className="hidden rounded-full border border-emerald-400/20 bg-emerald-400/[.07] px-3 py-1.5 text-[10px] text-emerald-300 sm:inline">● PRIVATE WORKSPACE</span></div>
           </header>
 
           <div className="mt-10 flex flex-col justify-between gap-5 md:flex-row md:items-end">
@@ -492,6 +504,8 @@ export default function Home() {
               <div className="mt-5 space-y-4">{[["Be consistent", "Show up, even when progress is quiet."], ["Stay curious", "Keep learning and asking better questions."], ["Protect your peace", "Make room for people and things that matter."]].map(([heading, copy]) => <div key={heading} className="flex gap-3"><span className="mt-1 h-1.5 w-1.5 rounded-full bg-gold" /><div><p className="text-xs font-medium">{heading}</p><p className="mt-1 text-[10px] text-muted">{copy}</p></div></div>)}</div>
             </section>
           </div>
+
+          <ActivityHeatmap days={activityDays} />
 
           <section className="mt-5"><div className="mb-4"><p className="text-xs text-muted">LIFE AREAS</p><h2 className="mt-1 text-lg font-semibold">Eight dimensions of growth</h2></div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{categories.map(({ name, icon: Icon, tint }) => { const count = goals.filter((goal) => goal.category === name).length; return <button key={name} onClick={() => setCategoryFilter(categoryFilter === name ? "All" : name)} className={`surface rounded-xl p-4 text-left transition hover:border-white/15 ${categoryFilter === name ? "border-gold/40 bg-gold/[.06]" : ""}`}><div className="flex items-center justify-between"><Icon size={18} className={tint} /><span className="text-[10px] text-muted">{count} goals</span></div><p className="mt-4 text-sm font-medium">{name}</p><div className="mt-3 h-1 rounded-full bg-white/[.07]"><div className="h-1 rounded-full bg-gold/70" style={{ width: goals.length ? (count / goals.length) * 100 + "%" : "0%" }} /></div></button>; })}</div>
@@ -533,8 +547,9 @@ export default function Home() {
           <section id="journal" className="surface mt-5 rounded-2xl p-5 sm:p-6">
             <p className="text-xs text-muted">PRIVATE NOTES</p><h2 className="mt-1 text-lg font-semibold">Journal</h2>
             <form onSubmit={addJournal} className="mt-4 space-y-3"><input value={journalTitle} onChange={e=>setJournalTitle(e.target.value)} maxLength={120} placeholder="Entry title (optional)" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><textarea required rows={4} maxLength={10000} value={journalContent} onChange={e=>setJournalContent(e.target.value)} placeholder="What's on your mind today?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><div className="flex flex-wrap items-center justify-between gap-3"><select value={journalMood} onChange={e=>setJournalMood(e.target.value)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs"><option>Great</option><option>Good</option><option>Okay</option><option>Low</option><option>Stressed</option></select><button className="rounded-lg bg-gold px-4 py-2.5 text-xs font-semibold text-black">Save entry</button></div></form>
-            <div className="mt-5 space-y-3">{journal.map(entry=><article key={entry.id} className="rounded-xl border border-white/[.07] bg-white/[.02] p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-medium">{entry.title}</p><p className="mt-1 text-[10px] text-muted">{new Date(entry.date).toLocaleString()} · {entry.mood}</p></div><button onClick={()=>setJournal(items=>items.filter(x=>x.id!==entry.id))} aria-label="Delete journal entry" className="text-muted hover:text-rose-300"><Trash2 size={14}/></button></div><p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-[#c9c5bc]">{entry.content}</p></article>)}</div>
-            {!journal.length && <p className="py-5 text-center text-xs text-muted">Your entries are saved to your private cloud workspace and included in backups.</p>}
+            <div className="mt-5 grid gap-2 sm:grid-cols-[1fr_auto]"><input value={journalQuery} onChange={e=>setJournalQuery(e.target.value)} placeholder="Search journal entries" className="rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs outline-none focus:border-gold/50"/><input aria-label="Filter journal by date" type="date" value={journalDate} onChange={e=>setJournalDate(e.target.value)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2.5 text-xs text-[#d5d1c8]"/></div>
+            <div className="mt-5 space-y-3">{visibleJournal.map(entry=><article key={entry.id} className="rounded-xl border border-white/[.07] bg-white/[.02] p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-medium">{entry.title}</p><p className="mt-1 text-[10px] text-muted">{new Date(entry.date).toLocaleString()} · {entry.mood}</p></div><button onClick={()=>setJournal(items=>items.filter(x=>x.id!==entry.id))} aria-label="Delete journal entry" className="text-muted hover:text-rose-300"><Trash2 size={14}/></button></div><p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-[#c9c5bc]">{entry.content}</p></article>)}</div>
+            {!visibleJournal.length && <p className="py-5 text-center text-xs text-muted">{journal.length ? "No entries match those filters." : "Your entries are saved to your private cloud workspace and included in backups."}</p>}
           </section>
           <section id="reviews" className="surface mt-5 rounded-2xl p-5 sm:p-6">
             <p className="text-xs text-muted">PAUSE · REFLECT · ADJUST</p><h2 className="mt-1 text-lg font-semibold">Reviews</h2>
