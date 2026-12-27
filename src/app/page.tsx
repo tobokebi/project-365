@@ -360,7 +360,7 @@ export default function Home() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{categories.map(({ name, icon: Icon, tint }) => { const count = goals.filter((goal) => goal.category === name).length; return <button key={name} onClick={() => setCategoryFilter(categoryFilter === name ? "All" : name)} className={`surface rounded-xl p-4 text-left transition hover:border-white/15 ${categoryFilter === name ? "border-gold/40 bg-gold/[.06]" : ""}`}><div className="flex items-center justify-between"><Icon size={18} className={tint} /><span className="text-[10px] text-muted">{count} goals</span></div><p className="mt-4 text-sm font-medium">{name}</p><div className="mt-3 h-1 rounded-full bg-white/[.07]"><div className="h-1 rounded-full bg-gold/70" style={{ width: goals.length ? (count / goals.length) * 100 + "%" : "0%" }} /></div></button>; })}</div>
           </section>
 
-          <section className="surface mt-5 rounded-2xl p-5 sm:p-6">
+          <section id="resolutions" className="surface mt-5 rounded-2xl p-5 sm:p-6">
             <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs text-muted">THE PLAN</p><h2 className="mt-1 text-lg font-semibold">Your resolutions</h2></div>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2"><Search size={14} className="text-muted" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search resolutions" className="w-36 bg-transparent text-xs outline-none placeholder:text-muted" /></div>
