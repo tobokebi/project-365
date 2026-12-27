@@ -38,9 +38,23 @@ export default function AuthScreen() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
-    setBusy(true);
     setMessage("");
     setError("");
+    if (mode === "signup") {
+      const passwordChecks = [
+        [password.length >= 8, "at least 8 characters"],
+        [/[a-z]/.test(password), "a lowercase letter"],
+        [/[A-Z]/.test(password), "an uppercase letter"],
+        [/[0-9]/.test(password), "a number"],
+        [/[^A-Za-z0-9]/.test(password), "a symbol"],
+      ] as const;
+      const missing = passwordChecks.filter(([valid]) => !valid).map(([, label]) => label);
+      if (missing.length) {
+        setError(`Your password needs ${missing.join(", ")}.`);
+        return;
+      }
+    }
+    setBusy(true);
     try {
       if (mode === "signup") {
         const { data, error: authError } = await supabase.auth.signUp({
@@ -62,7 +76,10 @@ export default function AuthScreen() {
         if (authError) throw authError;
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Authentication failed. Please try again.");
+      const rawMessage = cause instanceof Error ? cause.message : "";
+      setError(/password.*(contain|character|weak|length)/i.test(rawMessage)
+        ? "Your password must have at least 8 characters, including a lowercase letter, uppercase letter, number and symbol."
+        : rawMessage || "Authentication failed. Please try again.");
     } finally {
       setBusy(false);
     }
