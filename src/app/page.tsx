@@ -373,6 +373,17 @@ export default function Home() {
     if (next) setHabits(items => items.map(item => item.id === habit.id ? { ...item, name: next.slice(0, 80) } : item));
   }
 
+  function editJournal(entry: JournalEntry) {
+    const nextTitle = window.prompt("Edit entry title", entry.title);
+    if (nextTitle === null) return;
+    const nextContent = window.prompt("Edit journal entry", entry.content);
+    if (nextContent === null || !nextContent.trim()) return;
+    setJournal(items => items.map(item => item.id === entry.id
+      ? { ...item, title: nextTitle.trim() || "Untitled entry", content: nextContent.trim() }
+      : item));
+    setNotice("Journal entry updated.");
+  }
+
   function addJournal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const content = journalContent.trim(); if (!content) return;
     setJournal(items => [{ id: crypto.randomUUID(), title: journalTitle.trim() || "Untitled entry", content, mood: journalMood, date: new Date().toISOString() }, ...items]);
@@ -558,7 +569,7 @@ export default function Home() {
             <p className="text-xs text-muted">PRIVATE NOTES</p><h2 className="mt-1 text-lg font-semibold">Journal</h2>
             <form onSubmit={addJournal} className="mt-4 space-y-3"><input value={journalTitle} onChange={e=>setJournalTitle(e.target.value)} maxLength={120} placeholder="Entry title (optional)" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><textarea required rows={4} maxLength={10000} value={journalContent} onChange={e=>setJournalContent(e.target.value)} placeholder="What's on your mind today?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><div className="flex flex-wrap items-center justify-between gap-3"><select value={journalMood} onChange={e=>setJournalMood(e.target.value)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs"><option>Great</option><option>Good</option><option>Okay</option><option>Low</option><option>Stressed</option></select><button className="rounded-lg bg-gold px-4 py-2.5 text-xs font-semibold text-black">Save entry</button></div></form>
             <div className="mt-5 grid gap-2 sm:grid-cols-[1fr_auto]"><input value={journalQuery} onChange={e=>setJournalQuery(e.target.value)} placeholder="Search journal entries" className="rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs outline-none focus:border-gold/50"/><input aria-label="Filter journal by date" type="date" value={journalDate} onChange={e=>setJournalDate(e.target.value)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2.5 text-xs text-[#d5d1c8]"/></div>
-            <div className="mt-5 space-y-3">{visibleJournal.map(entry=><article key={entry.id} className="rounded-xl border border-white/[.07] bg-white/[.02] p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-medium">{entry.title}</p><p className="mt-1 text-[10px] text-muted">{new Date(entry.date).toLocaleString()} · {entry.mood}</p></div><button onClick={()=>setJournal(items=>items.filter(x=>x.id!==entry.id))} aria-label="Delete journal entry" className="text-muted hover:text-rose-300"><Trash2 size={14}/></button></div><p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-[#c9c5bc]">{entry.content}</p></article>)}</div>
+            <div className="mt-5 space-y-3">{visibleJournal.map(entry=><article key={entry.id} className="rounded-xl border border-white/[.07] bg-white/[.02] p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-medium">{entry.title}</p><p className="mt-1 text-[10px] text-muted">{new Date(entry.date).toLocaleString()} · {entry.mood}</p></div><div className="flex items-center gap-3"><button onClick={()=>editJournal(entry)} aria-label="Edit journal entry" className="text-muted hover:text-gold"><Pencil size={14}/></button><button onClick={()=>setJournal(items=>items.filter(x=>x.id!==entry.id))} aria-label="Delete journal entry" className="text-muted hover:text-rose-300"><Trash2 size={14}/></button></div></div><p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-[#c9c5bc]">{entry.content}</p></article>)}</div>
             {!visibleJournal.length && <p className="py-5 text-center text-xs text-muted">{journal.length ? "No entries match those filters." : "Your entries are saved to your private cloud workspace and included in backups."}</p>}
           </section>
           <section id="reviews" className="surface mt-5 rounded-2xl p-5 sm:p-6">
