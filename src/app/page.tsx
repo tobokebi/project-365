@@ -7,7 +7,6 @@ import AuthScreen from "@/components/auth-screen";
 import ActivityHeatmap from "@/components/activity-heatmap";
 import DeeperAnalytics from "@/components/deeper-analytics";
 import CalendarTimeline, { type CalendarEvent } from "@/components/calendar-timeline";
-import DeepAnalytics from "@/components/deep-analytics";
 import { calculateHabitStreak, isHabitScheduledOn, localDateKey } from "@/lib/habits";
 import {
   Activity, BookOpen, CalendarDays, Check, CircleDollarSign, Compass,
@@ -60,7 +59,6 @@ function isGoal(value: unknown): value is Goal {
     typeof item.done === "boolean" &&
     typeof item.createdAt === "string" &&
     (item.completedAt === undefined || typeof item.completedAt === "string") &&
-    (item.archived === undefined || typeof item.archived === "boolean") &&
     (item.archived === undefined || typeof item.archived === "boolean") &&
     (item.milestones === undefined || (Array.isArray(item.milestones) && item.milestones.every((step) => !!step && typeof step === "object" && typeof (step as Record<string, unknown>).id === "string" && typeof (step as Record<string, unknown>).title === "string" && typeof (step as Record<string, unknown>).done === "boolean" && ((step as Record<string, unknown>).deadline === undefined || typeof (step as Record<string, unknown>).deadline === "string"))));
 }
@@ -557,7 +555,6 @@ export default function Home() {
           </div>
 
           <ActivityHeatmap days={activityDays} />
-          <DeepAnalytics goals={goals} habits={habits} journal={journal} reviews={reviews} />
           <DeeperAnalytics goals={goals} habits={habits} journal={journal} reviews={reviews} />
           <CalendarTimeline events={calendarEvents} />
 
