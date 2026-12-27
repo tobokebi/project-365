@@ -88,30 +88,29 @@ export default function AuthScreen() {
           <div className="mt-6 rounded-xl border border-amber-300/20 bg-amber-300/[.06] p-4 text-xs leading-6 text-amber-100">
             Supabase is not configured yet. Add <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to your environment, then restart the app.
           </div>
+        ) : awaitingOtp ? (
+          <form onSubmit={verifySignupOtp} className="mt-7 space-y-4">
+            <label className="block text-xs text-[#c9c5bc]">6-digit email verification code
+              <input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} value={otp} onChange={event => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-4 text-center text-2xl tracking-[.5em] text-white outline-none transition focus:border-[#d8b56b]/60" />
+            </label>
+            {error && <p role="alert" className="rounded-lg border border-rose-300/20 bg-rose-300/[.06] p-3 text-xs text-rose-200">{error}</p>}
+            {message && <p role="status" className="rounded-lg border border-emerald-300/20 bg-emerald-300/[.06] p-3 text-xs leading-5 text-emerald-200">{message}</p>}
+            <button disabled={busy || otp.length !== 6} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#d8b56b] px-4 py-3.5 text-sm font-semibold text-[#17130b] transition hover:bg-[#e6c783] disabled:cursor-wait disabled:opacity-60">{busy ? "Verifying…" : "Verify email"} {!busy && <ArrowRight size={16} />}</button>
+            <button type="button" disabled={busy} onClick={resendSignupOtp} className="w-full text-center text-xs text-[#d8b56b] hover:text-[#e8cc91] disabled:opacity-50">Resend verification code</button>
+          </form>
         ) : (
-          awaitingOtp ? (
-            <form onSubmit={verifySignupOtp} className="mt-7 space-y-4">
-              <label className="block text-xs text-[#c9c5bc]">6-digit email verification code
-                <input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} value={otp} onChange={event => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-4 text-center text-2xl tracking-[.5em] text-white outline-none transition focus:border-[#d8b56b]/60" />
-              </label>
-              {error && <p role="alert" className="rounded-lg border border-rose-300/20 bg-rose-300/[.06] p-3 text-xs text-rose-200">{error}</p>}
-              {message && <p role="status" className="rounded-lg border border-emerald-300/20 bg-emerald-300/[.06] p-3 text-xs leading-5 text-emerald-200">{message}</p>}
-              <button disabled={busy || otp.length !== 6} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#d8b56b] px-4 py-3.5 text-sm font-semibold text-[#17130b] transition hover:bg-[#e6c783] disabled:cursor-wait disabled:opacity-60">{busy ? "Verifying…" : "Verify email"} {!busy && <ArrowRight size={16} />}</button>
-              <button type="button" disabled={busy} onClick={resendSignupOtp} className="w-full text-center text-xs text-[#d8b56b] hover:text-[#e8cc91] disabled:opacity-50">Resend verification code</button>
-            </form>
-          ) : (
-            <form onSubmit={submit} className="mt-7 space-y-4">
-              <label className="block text-xs text-[#c9c5bc]">Email address
-                <input required type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white outline-none transition focus:border-[#d8b56b]/60" />
-              </label>
-              <label className="block text-xs text-[#c9c5bc]">Password
-                <input required minLength={8} type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={event => setPassword(event.target.value)} placeholder="At least 8 characters" className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white outline-none transition focus:border-[#d8b56b]/60" />
-              </label>
-              {error && <p role="alert" className="rounded-lg border border-rose-300/20 bg-rose-300/[.06] p-3 text-xs text-rose-200">{error}</p>}
-              {message && <p role="status" className="rounded-lg border border-emerald-300/20 bg-emerald-300/[.06] p-3 text-xs leading-5 text-emerald-200">{message}</p>}
-              <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#d8b56b] px-4 py-3.5 text-sm font-semibold text-[#17130b] transition hover:bg-[#e6c783] disabled:cursor-wait disabled:opacity-60">{busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"} {!busy && <ArrowRight size={16} />}</button>
-            </form>
-          )
+          <form onSubmit={submit} className="mt-7 space-y-4">
+            <label className="block text-xs text-[#c9c5bc]">Email address
+              <input required type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white outline-none transition focus:border-[#d8b56b]/60" />
+            </label>
+            <label className="block text-xs text-[#c9c5bc]">Password
+              <input required minLength={8} type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={event => setPassword(event.target.value)} placeholder="At least 8 characters" className="mt-2 w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white outline-none transition focus:border-[#d8b56b]/60" />
+            </label>
+            {mode === "signup" && <p className="-mt-2 text-[11px] leading-5 text-[#969b9c]">Use at least 8 characters, including a lowercase letter, uppercase letter, number and symbol.</p>}
+            {error && <p role="alert" className="rounded-lg border border-rose-300/20 bg-rose-300/[.06] p-3 text-xs text-rose-200">{error}</p>}
+            {message && <p role="status" className="rounded-lg border border-emerald-300/20 bg-emerald-300/[.06] p-3 text-xs leading-5 text-emerald-200">{message}</p>}
+            <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#d8b56b] px-4 py-3.5 text-sm font-semibold text-[#17130b] transition hover:bg-[#e6c783] disabled:cursor-wait disabled:opacity-60">{busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"} {!busy && <ArrowRight size={16} />}</button>
+          </form>
         )}
         {supabase && !awaitingOtp && <button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setMessage(""); }} className="mt-6 w-full text-center text-xs text-[#969b9c] hover:text-[#e8cc91]">
           {mode === "signin" ? "New to Project 365? Create an account" : "Already have an account? Sign in"}
