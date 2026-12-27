@@ -20,3 +20,5 @@ jobs:
       - run: bun run build
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/project365
+      - name: Build Docker image
+        run: docker build --tag project-365:ci .
