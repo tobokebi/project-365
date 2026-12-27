@@ -11,6 +11,10 @@ import {
 type Category = "Financial" | "Academic" | "Career" | "Personal" | "Health" | "Relationships" | "Creative" | "Spiritual";
 type Priority = "High" | "Medium" | "Low";
 type Milestone = { id: string; title: string; done: boolean };
+type Habit = { id: string; name: string; frequency: "Daily" | "Weekly"; days: number[]; logs: string[]; createdAt: string };
+type JournalEntry = { id: string; title: string; content: string; mood: string; date: string };
+type Review = { id: string; period: string; wins: string; lessons: string; nextSteps: string; rating: number; date: string };
+type WorkspaceBackup = { app: string; version: number; exportedAt: string; resolutions: Goal[]; habits: Habit[]; journal: JournalEntry[]; reviews: Review[] };
 type Goal = {
   id: string;
   title: string;
@@ -24,6 +28,10 @@ type Goal = {
 };
 
 const STORAGE_KEY = "project-365.resolutions.v1";
+const HABITS_KEY = "project-365.habits.v1";
+const JOURNAL_KEY = "project-365.journal.v1";
+const REVIEWS_KEY = "project-365.reviews.v1";
+const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const categories: { name: Category; icon: typeof Target; tint: string }[] = [
   { name: "Financial", icon: CircleDollarSign, tint: "text-emerald-300" },
   { name: "Academic", icon: GraduationCap, tint: "text-sky-300" },
@@ -59,6 +67,20 @@ function formatDate(value: string) {
 
 export default function Home() {
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [journal, setJournal] = useState<JournalEntry[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [habitName, setHabitName] = useState("");
+  const [habitFrequency, setHabitFrequency] = useState<"Daily" | "Weekly">("Daily");
+  const [habitDays, setHabitDays] = useState<number[]>([1,2,3,4,5,6,0]);
+  const [journalTitle, setJournalTitle] = useState("");
+  const [journalContent, setJournalContent] = useState("");
+  const [journalMood, setJournalMood] = useState("Good");
+  const [reviewPeriod, setReviewPeriod] = useState("Weekly");
+  const [reviewWins, setReviewWins] = useState("");
+  const [reviewLessons, setReviewLessons] = useState("");
+  const [reviewNext, setReviewNext] = useState("");
+  const [reviewRating, setReviewRating] = useState(3);
   const [loaded, setLoaded] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -98,6 +120,7 @@ export default function Home() {
       setNotice("Browser storage is full or unavailable. Export a backup and free some storage.");
     }
   }, [goals, loaded]);
+  useEffect(() => { if (loaded) { try { localStorage.setItem(HABITS_KEY, JSON.stringify(habits)); localStorage.setItem(JOURNAL_KEY, JSON.stringify(journal)); localStorage.setItem(REVIEWS_KEY, JSON.stringify(reviews)); } catch { setNotice("Storage is full. Export a backup and free some browser storage."); } } }, [habits, journal, reviews, loaded]);
 
   const completed = goals.filter((goal) => goal.done).length;
   const active = goals.length - completed;
@@ -197,7 +220,7 @@ export default function Home() {
       app: "Project 365",
       version: 1,
       exportedAt: new Date().toISOString(),
-      resolutions: goals,
+      resolutions: goals,\n      habits,\n      journal,\n      reviews,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -242,8 +265,8 @@ export default function Home() {
           <div className="mt-12"><p className="px-3 text-[10px] font-semibold uppercase tracking-[.2em] text-muted">Workspace</p>
             <nav className="mt-3 space-y-1">
               {[{ label: "Overview", icon: LayoutDashboard }, { label: "Resolutions", icon: Target }, { label: "Habits", icon: Activity }, { label: "Journal", icon: BookOpen }, { label: "Reviews", icon: CalendarDays }].map(({ label, icon: Icon }, index) =>
-                <a key={label} href={index < 2 ? "#overview" : "#coming-next"} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm ${index === 0 ? "border border-gold/15 bg-gold/[.08] text-[#e8cc91]" : "text-[#969b9c] hover:bg-white/[.04]"}`}>
-                  <Icon size={17} />{label}{index > 1 && <span className="ml-auto text-[9px] text-muted">NEXT</span>}
+                <a key={label} href={["#overview", "#resolutions", "#habits", "#journal", "#reviews"][index]} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm ${index === 0 ? "border border-gold/15 bg-gold/[.08] text-[#e8cc91]" : "text-[#969b9c] hover:bg-white/[.04]"}`}>
+                  <Icon size={17} />{label}
                 </a>)}
             </nav>
           </div>
@@ -316,7 +339,25 @@ export default function Home() {
             </div>
             <p className="mt-3 text-[10px] text-muted">Your resolutions are stored in this browser. Export a backup before clearing browser data or moving devices.</p>
           </section>
-          <footer id="coming-next" className="flex flex-wrap justify-between gap-2 py-8 text-[10px] text-muted"><span>PROJECT 365 · OPEN SOURCE</span><span>365 days. Your direction.</span></footer>
+
+          <section id="habits" className="surface mt-5 rounded-2xl p-5 sm:p-6">
+            <p className="text-xs text-muted">CONSISTENCY BUILDER</p><h2 className="mt-1 text-lg font-semibold">Habits</h2>
+            <form onSubmit={addHabit} className="mt-4 flex flex-col gap-2 sm:flex-row"><input required maxLength={80} value={habitName} onChange={e=>setHabitName(e.target.value)} placeholder="e.g. Read for 20 minutes" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none focus:border-gold/50"/><select value={habitFrequency} onChange={e=>setHabitFrequency(e.target.value as "Daily"|"Weekly")} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-3 text-sm"><option>Daily</option><option>Weekly</option></select><button className="rounded-lg bg-gold px-4 py-3 text-sm font-semibold text-black">Add habit</button></form>
+            {habitFrequency === "Weekly" && <div className="mt-3 flex flex-wrap gap-2">{weekdayLabels.map((day,index)=><button type="button" key={day} onClick={()=>setHabitDays(ds=>ds.includes(index)?ds.filter(d=>d!==index):[...ds,index])} className={`rounded-lg border px-3 py-2 text-xs ${habitDays.includes(index)?"border-gold/40 bg-gold/10 text-gold":"border-white/10 text-muted"}`}>{day}</button>)}</div>}
+            <div className="mt-4 divide-y divide-white/[.06]">{habits.length ? habits.map(habit=>{const today=new Date().toLocaleDateString("en-CA");const checked=habit.logs.includes(today);return <div key={habit.id} className="flex items-center gap-3 py-3"><button onClick={()=>toggleHabit(habit)} aria-label={checked?"Undo today's check-in":"Check in today"} className={`grid h-7 w-7 place-items-center rounded-full border ${checked?"border-emerald-400 bg-emerald-400 text-black":"border-white/20 text-transparent"}`}><Check size={14}/></button><div className="min-w-0 flex-1"><p className="text-sm">{habit.name}</p><p className="mt-1 text-[10px] text-muted">{habit.frequency} · {habit.frequency==="Daily"?"Every day":habit.days.map(d=>weekdayLabels[d]).join(", ")}</p></div><span className="text-xs text-gold"><Flame size={13} className="mr-1 inline"/> {habitStreak(habit)} day streak</span><button onClick={()=>setHabits(items=>items.filter(x=>x.id!==habit.id))} aria-label={`Delete ${habit.name}`} className="p-2 text-muted hover:text-rose-300"><Trash2 size={14}/></button></div>}) : <p className="py-8 text-center text-xs text-muted">Create a habit to start tracking your consistency.</p>}</div>
+          </section>
+          <section id="journal" className="surface mt-5 rounded-2xl p-5 sm:p-6">
+            <p className="text-xs text-muted">PRIVATE NOTES</p><h2 className="mt-1 text-lg font-semibold">Journal</h2>
+            <form onSubmit={addJournal} className="mt-4 space-y-3"><input value={journalTitle} onChange={e=>setJournalTitle(e.target.value)} maxLength={120} placeholder="Entry title (optional)" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><textarea required rows={4} maxLength={10000} value={journalContent} onChange={e=>setJournalContent(e.target.value)} placeholder="What's on your mind today?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><div className="flex flex-wrap items-center justify-between gap-3"><select value={journalMood} onChange={e=>setJournalMood(e.target.value)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs"><option>Great</option><option>Good</option><option>Okay</option><option>Low</option><option>Stressed</option></select><button className="rounded-lg bg-gold px-4 py-2.5 text-xs font-semibold text-black">Save entry</button></div></form>
+            <div className="mt-5 space-y-3">{journal.map(entry=><article key={entry.id} className="rounded-xl border border-white/[.07] bg-white/[.02] p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-medium">{entry.title}</p><p className="mt-1 text-[10px] text-muted">{new Date(entry.date).toLocaleString()} · {entry.mood}</p></div><button onClick={()=>setJournal(items=>items.filter(x=>x.id!==entry.id))} aria-label="Delete journal entry" className="text-muted hover:text-rose-300"><Trash2 size={14}/></button></div><p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-[#c9c5bc]">{entry.content}</p></article>)}</div>
+            {!journal.length && <p className="py-5 text-center text-xs text-muted">Your entries stay in this browser and are included in workspace backups.</p>}
+          </section>
+          <section id="reviews" className="surface mt-5 rounded-2xl p-5 sm:p-6">
+            <p className="text-xs text-muted">PAUSE · REFLECT · ADJUST</p><h2 className="mt-1 text-lg font-semibold">Reviews</h2>
+            <form onSubmit={addReview} className="mt-4 space-y-3"><div className="flex flex-wrap gap-2"><select value={reviewPeriod} onChange={e=>setReviewPeriod(e.target.value)} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs"><option>Weekly</option><option>Monthly</option><option>Quarterly</option><option>Yearly</option></select><select value={reviewRating} onChange={e=>setReviewRating(Number(e.target.value))} className="rounded-lg border border-white/10 bg-[#101213] px-3 py-2 text-xs">{[1,2,3,4,5].map(n=><option key={n} value={n}>Week rating: {n}/5</option>)}</select></div><textarea value={reviewWins} onChange={e=>setReviewWins(e.target.value)} rows={2} placeholder="What went well?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><textarea value={reviewLessons} onChange={e=>setReviewLessons(e.target.value)} rows={2} placeholder="What did you learn?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><textarea value={reviewNext} onChange={e=>setReviewNext(e.target.value)} rows={2} placeholder="What will you do next?" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none"/><button className="rounded-lg bg-gold px-4 py-2.5 text-xs font-semibold text-black">Save review</button></form>
+            <div className="mt-5 space-y-3">{reviews.map(review=><article key={review.id} className="rounded-xl border border-white/[.07] p-4"><div className="flex justify-between gap-3"><p className="text-sm font-medium">{review.period} reflection · {review.rating}/5</p><button onClick={()=>setReviews(items=>items.filter(x=>x.id!==review.id))} aria-label="Delete review" className="text-muted hover:text-rose-300"><Trash2 size={14}/></button></div><p className="mt-1 text-[10px] text-muted">{new Date(review.date).toLocaleDateString()}</p>{review.wins&&<p className="mt-3 text-xs"><span className="text-gold">Wins:</span> {review.wins}</p>}{review.lessons&&<p className="mt-2 text-xs"><span className="text-gold">Lessons:</span> {review.lessons}</p>}{review.nextSteps&&<p className="mt-2 text-xs"><span className="text-gold">Next:</span> {review.nextSteps}</p>}</article>)}</div>
+          </section>
+\n          <footer id="coming-next" className="flex flex-wrap justify-between gap-2 py-8 text-[10px] text-muted"><span>PROJECT 365 · OPEN SOURCE</span><span>365 days. Your direction.</span></footer>
         </section>
       </div>
 
