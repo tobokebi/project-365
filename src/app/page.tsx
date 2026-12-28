@@ -513,7 +513,7 @@ export default function Home() {
   if (!loaded) return <div className="grid min-h-screen place-items-center bg-[#090a0b] p-6 text-[#f4f1e9]"><div className="surface w-full max-w-md rounded-2xl p-6 text-center"><p className="text-sm font-semibold">{loadError ? "Could not load your workspace" : "Loading your workspace"}</p><p className="mt-2 text-xs text-[#969b9c]">{loadError || "Connecting to your private Project 365 data…"}</p>{loadError && <button onClick={() => setUser(current => current ? { ...current } : null)} className="mt-4 rounded-lg bg-[#d8b56b] px-4 py-2 text-xs font-semibold text-black">Retry</button>}</div></div>;
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-[radial-gradient(ellipse_at_80%_0%,rgba(146,111,53,.13),transparent_34%),#090a0b]">
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-[#10110f]">
       <a href="#main-content" className="skip-link">Skip to main content</a>
       <div className="mx-auto flex min-h-screen max-w-[1440px]">
         <div className="fixed right-4 top-4 z-30 flex items-center gap-3 rounded-xl border border-white/10 bg-[#101213]/95 px-3 py-2 text-[10px] text-[#c9c5bc] shadow-xl backdrop-blur">
@@ -521,13 +521,13 @@ export default function Home() {
           <span className="hidden sm:inline text-[#777d7d]">{user.email}</span>
           <button onClick={async () => { await supabase?.auth.signOut(); }} className="border-l border-white/10 pl-3 text-[#e8cc91] hover:text-white">Sign out</button>
         </div>
-        <aside className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r border-white/[.07] bg-[#0c0e0f] p-5 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <aside className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r border-[#e9dfc5]/[.09] bg-[#141511] p-5 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="flex items-center gap-3 px-2 py-3">
             <div className="grid h-10 w-10 place-items-center rounded-xl border border-gold/30 bg-gold/10 text-gold"><Target size={20} /></div>
             <div><p className="text-sm font-semibold tracking-[.18em]">PROJECT 365</p><p className="mt-1 text-[10px] tracking-[.2em] text-muted">YOUR DIRECTION</p></div>
             <button onClick={() => setMobileOpen(false)} className="ml-auto text-muted lg:hidden" aria-label="Close menu"><X size={18} /></button>
           </div>
-          <div className="mt-12"><p className="px-3 text-[10px] font-semibold uppercase tracking-[.2em] text-muted">Workspace</p>
+          <div className="mt-10"><p className="px-3 text-[10px] font-semibold uppercase tracking-[.16em] text-muted">Your space</p>
             <nav className="mt-3 space-y-1">
               {[{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard }, { label: "Resolutions", href: "/resolutions", icon: Target }, { label: "Habits", href: "/habits", icon: Activity }, { label: "Journal", href: "/journal", icon: BookOpen }, { label: "Calendar", href: "/calendar", icon: CalendarDays }, { label: "Analytics", href: "/analytics", icon: TrendingUp }, { label: "Reviews", href: "/reviews", icon: CalendarDays }].map(({ label, href, icon: Icon }) =>
                 <a key={label} href={href} aria-current={page === href ? "page" : undefined} onClick={() => setMobileOpen(false)} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm ${page === href ? "border border-gold/15 bg-gold/[.08] text-[#e8cc91]" : "text-[#969b9c] hover:bg-white/[.04]"}`}>
@@ -535,7 +535,7 @@ export default function Home() {
                 </a>)}
             </nav>
           </div>
-          <div className="mt-12 rounded-2xl border border-gold/15 bg-gradient-to-br from-gold/[.10] to-transparent p-4"><Sparkles size={17} className="text-gold" /><p className="mt-3 text-sm font-medium">Small steps count.</p><p className="mt-1 text-xs leading-5 text-muted">Consistency beats intensity. Keep showing up.</p></div>
+          <div className="mt-10 rounded-xl border border-[#e9dfc5]/10 bg-[#1a1b16] p-4"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-gold">A note to self</p><p className="mt-3 font-serif text-lg leading-snug text-[#e8e1d2]">Progress has its own pace.</p><p className="mt-2 text-xs leading-5 text-muted">Make room for the small wins. They add up.</p></div>
           <div className="absolute bottom-5 left-5 right-5 border-t border-white/[.07] pt-4"><p className="text-xs font-medium">Private workspace</p><p className="mt-1 text-[10px] text-muted">Private cloud workspace · Synced to your account</p></div>
         </aside>
         {mobileOpen && <button onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-black/60 lg:hidden" aria-label="Close navigation" />}
@@ -544,14 +544,14 @@ export default function Home() {
           <header className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <button onClick={() => setMobileOpen(true)} className="rounded-lg border border-white/10 p-2 text-muted lg:hidden" aria-label="Open menu"><Menu size={18} /></button>
-              <div><p className="text-xs text-muted">2027 · YOUR YEAR</p><p className="mt-1 text-sm text-[#d5d1c8]">{({"/dashboard":"Your year, intentionally designed.","/resolutions":"Your resolutions, milestones and priorities.","/habits":"Build consistency, one day at a time.","/journal":"A private space to reflect.","/calendar":"Your year at a glance.","/analytics":"Understand your progress.","/reviews":"Pause, reflect and adjust."} as Record<string,string>)[page] ?? "Your year, intentionally designed."}</p></div>
+              <div><p className="text-[11px] font-medium uppercase tracking-[.13em] text-gold">2027 / Personal workspace</p><p className="mt-1 text-sm text-[#d5d1c8]">{({"/dashboard":"Your year, intentionally designed.","/resolutions":"Your resolutions, milestones and priorities.","/habits":"Build consistency, one day at a time.","/journal":"A private space to reflect.","/calendar":"Your year at a glance.","/analytics":"Understand your progress.","/reviews":"Pause, reflect and adjust."} as Record<string,string>)[page] ?? "Your year, intentionally designed."}</p></div>
             </div>
             <div className="flex items-center gap-2"><a href="/profile" className="rounded-xl border border-white/10 px-3 py-2 text-xs text-[#c9c5bc] hover:border-gold/30 hover:text-[#e8cc91]">Profile & settings</a><span className="hidden rounded-full border border-emerald-400/20 bg-emerald-400/[.07] px-3 py-1.5 text-[10px] text-emerald-300 sm:inline">● PRIVATE WORKSPACE</span></div>
           </header>
-          {page !== "/dashboard" && <div className="mt-9 mb-5"><p className="text-[10px] font-semibold uppercase tracking-[.24em] text-gold">PROJECT 365 · WORKSPACE</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">{({"/resolutions":"Resolutions","/habits":"Habits","/journal":"Journal","/calendar":"Calendar & timeline","/analytics":"Analytics","/reviews":"Reviews"} as Record<string,string>)[page] ?? "Workspace"}</h1></div>}
+          {page !== "/dashboard" && <div className="mt-10 mb-7 border-b border-white/[.08] pb-6"><p className="text-[10px] font-semibold uppercase tracking-[.18em] text-gold">YOUR WORKSPACE</p><h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-[#f0eee7]">{({"/resolutions":"Resolutions","/habits":"Habits","/journal":"Journal","/calendar":"Calendar & timeline","/analytics":"Analytics","/reviews":"Reviews"} as Record<string,string>)[page] ?? "Workspace"}</h1></div>}
 
-          <div className={`${page === "/dashboard" ? "" : "hidden"} mt-10 flex flex-col justify-between gap-5 md:flex-row md:items-end`}>
-            <div><p className="text-[10px] font-semibold uppercase tracking-[.28em] text-gold">2027 · THE RESOLUTION PROJECT</p><h1 className="mt-3 text-4xl font-semibold tracking-[-.055em] text-[#f4f0e6] sm:text-5xl">Make it <span className="gold-text">count.</span></h1><p className="mt-3 max-w-xl text-sm leading-6 text-muted">A little more intention. A little more consistency. A year built one decision at a time.</p></div>
+          <div className={`${page === "/dashboard" ? "" : "hidden"} mt-12 flex flex-col justify-between gap-6 border-b border-white/[.08] pb-8 md:flex-row md:items-end`}>
+            <div><p className="text-[10px] font-semibold uppercase tracking-[.18em] text-gold">MONDAY NOTES · 2027</p><h1 className="mt-3 font-serif text-5xl font-medium tracking-[-.035em] text-[#f0eee7] sm:text-6xl">Make room<br className="hidden sm:block" /> for <span className="gold-text italic">what matters.</span></h1><p className="mt-4 max-w-lg text-sm leading-7 text-[#aaa99e]">A place to keep your intentions close, notice the progress you make, and begin again when you need to.</p></div>
             <button onClick={openCreate} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#d8b56b] px-5 py-3 text-sm font-semibold text-[#17130b] shadow-glow hover:bg-[#e7c985]"><Plus size={17} /> New resolution</button>
           </div>
 
@@ -565,12 +565,12 @@ export default function Home() {
           </div>
 
           <div className={`${page === "/dashboard" ? "" : "hidden"} mt-5 grid gap-5 xl:grid-cols-[1.5fr_1fr]`}>
-            <section className="surface rounded-2xl p-5 sm:p-6"><p className="text-xs text-muted">YOUR MOMENTUM</p><h2 className="mt-1 text-lg font-semibold">Resolution progress</h2>
+            <section className="surface rounded-xl p-5 sm:p-6"><p className="text-[10px] font-semibold uppercase tracking-[.16em] text-gold">AT A GLANCE</p><h2 className="mt-2 font-serif text-2xl font-medium">Resolution progress</h2>
               <div className="mt-7 flex items-end justify-between"><div><span className="text-4xl font-semibold">{progress}%</span><p className="mt-1 text-xs text-muted">{completed} of {goals.length} resolutions completed</p></div><span className="text-xs text-gold">Keep moving ↗</span></div>
               <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/[.07]"><div className="h-full rounded-full bg-gradient-to-r from-[#8e7041] to-[#e7c985] transition-all" style={{ width: progress + "%" }} /></div>
               <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">{categories.slice(0, 4).map(({ name }) => <div key={name} className="rounded-xl bg-white/[.025] p-3"><p className="text-[10px] text-muted">{name}</p><p className="mt-1 text-lg">{String(goals.filter((goal) => goal.category === name).length).padStart(2, "0")}</p></div>)}</div>
             </section>
-            <section className="surface rounded-2xl p-5 sm:p-6"><p className="text-xs text-muted">YEARLY INTENTION</p><h2 className="mt-1 text-lg font-semibold">Your 2027 focus</h2><p className="mt-5 text-sm leading-6 text-[#c9c5bc]">Build a year that reflects what matters — not just what feels urgent.</p>
+            <section className="surface rounded-xl p-5 sm:p-6"><p className="text-[10px] font-semibold uppercase tracking-[.16em] text-gold">A GENTLE REMINDER</p><h2 className="mt-2 font-serif text-2xl font-medium">Your year, your pace</h2><p className="mt-5 text-sm leading-6 text-[#c9c5bc]">Build a year that reflects what matters — not just what feels urgent.</p>
               <div className="mt-5 space-y-4">{[["Be consistent", "Show up, even when progress is quiet."], ["Stay curious", "Keep learning and asking better questions."], ["Protect your peace", "Make room for people and things that matter."]].map(([heading, copy]) => <div key={heading} className="flex gap-3"><span className="mt-1 h-1.5 w-1.5 rounded-full bg-gold" /><div><p className="text-xs font-medium">{heading}</p><p className="mt-1 text-[10px] text-muted">{copy}</p></div></div>)}</div>
             </section>
           </div>
