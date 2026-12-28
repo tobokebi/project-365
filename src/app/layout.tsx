@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import PwaRegister from "@/components/pwa-register";
+import PwaInstallPrompt from "@/components/pwa-install-prompt";
 
 export const dynamic = "force-dynamic";
 
@@ -7,6 +9,22 @@ export const metadata: Metadata = {
   title: "Project 365 — Your direction",
   description: "An open-source personal growth and resolution tracker.",
   applicationName: "Project 365",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [{ url: "/icons/icon-192.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/icons/icon-192.svg", type: "image/svg+xml" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Project 365",
+    statusBarStyle: "black-translucent",
+  },
+};
+
+export const viewport = {
+  themeColor: "#10110f",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -24,7 +42,11 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: configScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <PwaRegister />
+        {children}
+        <PwaInstallPrompt />
+      </body>
     </html>
   );
 }
