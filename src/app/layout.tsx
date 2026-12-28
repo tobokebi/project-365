@@ -17,7 +17,7 @@ export default function RootLayout({
     url: process.env["NEXT_PUBLIC_SUPABASE_URL"] ?? "",
     anonKey: process.env["NEXT_PUBLIC_SUPABASE_ANON_KEY"] ?? "",
   };
-  const configScript = `window.__PROJECT365_SUPABASE_CONFIG__ = ${JSON.stringify(publicSupabaseConfig).replace(/</g, "\\\\u003c")};`;
+  const configScript = `window.__PROJECT365_SUPABASE_CONFIG__ = ${JSON.stringify(publicSupabaseConfig).replace(/</g, "\\u003c")};`;
 
   return (
     <html lang="en">
