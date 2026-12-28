@@ -111,14 +111,14 @@ export default function AuthScreen() {
     } finally { setBusy(false); }
   }
   return (
-    <main className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_80%_0%,rgba(146,111,53,.16),transparent_36%),#090a0b] px-5 py-10 text-[#f4f1e9]">
-      <section className="surface w-full max-w-md rounded-3xl p-7 sm:p-9">
-        <div className="mb-8 flex items-center gap-3">
+    <main className="grid min-h-screen place-items-center bg-[#10110f] px-5 py-10 text-[#f0eee7]">
+      <section className="surface w-full max-w-md rounded-2xl p-7 sm:p-9">
+        <div className="mb-9 flex items-center gap-3">
           <div className="grid h-11 w-11 place-items-center rounded-xl border border-[#d8b56b]/30 bg-[#d8b56b]/10 text-[#d8b56b]"><Target size={21} /></div>
           <div><p className="text-sm font-semibold tracking-[.18em]">PROJECT 365</p><p className="mt-1 text-[10px] tracking-[.2em] text-[#969b9c]">YOUR DIRECTION</p></div>
         </div>
         <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#d8b56b]">Your year, your space</p>
-        <h1 className="mt-2 text-2xl font-semibold">{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
+        <h1 className="mt-2 font-serif text-3xl font-medium">{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
         <p className="mt-2 text-sm leading-6 text-[#969b9c]">Sign in to access your private resolutions, habits, journal and reviews from any device.</p>
 
         {!supabase ? (
