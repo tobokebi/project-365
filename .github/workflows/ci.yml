@@ -18,6 +18,8 @@ jobs:
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run test
+      - name: Validate PWA assets and offline boundaries
+        run: bun run check:pwa
       - run: bun run build
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/project365
