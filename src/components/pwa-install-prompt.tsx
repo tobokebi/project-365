@@ -29,7 +29,9 @@ export default function PwaInstallPrompt() {
       Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
 
     const userAgent = window.navigator.userAgent;
-    const isIos = /iPad|iPhone|iPod/.test(userAgent);
+    const isIos =
+      /iPad|iPhone|iPod/.test(userAgent) ||
+      (userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
     const isSafari = /Safari/.test(userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(userAgent);
     setIsIosSafari(isIos && isSafari && !isStandalone);
     setInstalled(isStandalone);
