@@ -65,7 +65,7 @@ self.addEventListener("fetch", (event) => {
         return response;
       } catch {
         if (APP_ROUTES.has(url.pathname)) {
-          const cachedShell = await cache.match(shellRequest);
+          const cachedShell = await cache.match(shellRequest, { ignoreVary: true });
           if (cachedShell) return cachedShell;
         }
         return (await cache.match(OFFLINE_URL)) || Response.error();
