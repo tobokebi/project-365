@@ -42,7 +42,7 @@ assert.match(serviceWorker, /self\.skipWaiting\(\)/, "New workers should activat
 assert.match(serviceWorker, /self\.clients\.claim\(\)/, "Active worker should claim open clients.");
 
 const registration = read("src/components/pwa-register.tsx");
-assert.match(registration, /navigator\.serviceWorker\.register\(["']\/sw\.js["']/, "Client should register the root service worker.");
+assert.match(registration, /navigator\.serviceWorker\s*\.register\(["']\/sw\.js["']/, "Client should register the root service worker.");
 assert.match(registration, /controllerchange/, "Client should detect service-worker controller changes.");
 assert.match(registration, /window\.location\.reload\(\)/, "Update prompt should reload when accepted.");
 
