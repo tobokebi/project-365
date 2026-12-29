@@ -92,7 +92,7 @@ export default function PwaInstallPrompt() {
             </p>
             {showIosSteps && (
               <ol className="mt-2 list-inside list-decimal space-y-1 text-xs leading-relaxed text-[#d4d1c7]">
-                <li>Open your browser's Share menu.</li>
+                <li>Open your browser&apos;s Share menu.</li>
                 <li>Choose “Add to Home Screen”.</li>
                 <li>Tap “Add” to finish.</li>
               </ol>
