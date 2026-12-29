@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { usePathname } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
-import { readOfflineWorkspace, replaceOfflineWorkspaceFromCloud, syncOfflineWorkspace, writeOfflineWorkspace } from "@/lib/offline-workspace";
+import { OfflineWorkspaceConflictError, readOfflineWorkspace, replaceOfflineWorkspaceFromCloud, syncOfflineWorkspace, writeOfflineWorkspace } from "@/lib/offline-workspace";
 import AuthScreen from "@/components/auth-screen";
 import ActivityHeatmap from "@/components/activity-heatmap";
 import DeeperAnalytics from "@/components/deeper-analytics";
@@ -233,8 +233,11 @@ export default function Home() {
           try {
             await syncOfflineWorkspace(user.id, supabase);
             if (active) setSaveState("saved");
-          } catch {
-            if (active) setSaveState(navigator.onLine ? "error" : "offline");
+          } catch (error) {
+            if (active) {
+              setSaveState(navigator.onLine ? "error" : "offline");
+              if (error instanceof OfflineWorkspaceConflictError) setNotice("Another device has newer workspace changes. Your offline copy is safe; export a backup before resolving the conflict.");
+            }
           }
         }
         return;
@@ -253,7 +256,7 @@ export default function Home() {
 
       const { data, error } = await supabase
         .from("workspaces")
-        .select("data")
+        .select("data, updated_at")
         .eq("user_id", user.id)
         .maybeSingle();
 
@@ -273,7 +276,7 @@ export default function Home() {
       const workspace = data?.data ?? { resolutions: [], habits: [], journal: [], reviews: [] };
       applyWorkspace(workspace);
       try {
-        await replaceOfflineWorkspaceFromCloud(user.id, workspace);
+        await replaceOfflineWorkspaceFromCloud(user.id, workspace, data?.updated_at ?? null);
       } catch {
         setNotice("Workspace loaded, but this browser couldn't save an offline copy.");
       }
@@ -300,9 +303,11 @@ export default function Home() {
         }
         await syncOfflineWorkspace(user.id, supabase);
         setSaveState("saved");
-      } catch {
+      } catch (error) {
         setSaveState(navigator.onLine ? "error" : "offline");
-        setNotice("Your changes are kept on this device. Cloud sync will retry when the connection is available.");
+        setNotice(error instanceof OfflineWorkspaceConflictError
+          ? "Another device changed this workspace while you were offline. Your local copy is preserved; export a backup before resolving the conflict."
+          : "Your changes are kept locally when browser storage is available. Cloud sync will retry when the connection is available.");
       }
     }, 300);
     return () => window.clearTimeout(timeout);
@@ -317,9 +322,11 @@ export default function Home() {
       try {
         await syncOfflineWorkspace(user.id, supabase);
         setSaveState("saved");
-      } catch {
+      } catch (error) {
         setSaveState("error");
-        setNotice("Still waiting to sync your changes. Project 365 will retry.");
+        setNotice(error instanceof OfflineWorkspaceConflictError
+          ? "Another device has newer workspace changes. Your offline copy is preserved; export a backup before resolving the conflict."
+          : "Still waiting to sync your changes. Project 365 will retry.");
       }
     };
     window.addEventListener("offline", handleOffline);
