@@ -1,7 +1,16 @@
 const CACHE_PREFIX = "project-365-static-";
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
 const OFFLINE_URL = "/offline.html";
 const NAVIGATION_TIMEOUT_MS = 10000;
+const APP_ROUTES = new Set([
+  "/dashboard",
+  "/habits",
+  "/journal",
+  "/resolutions",
+  "/calendar",
+  "/analytics",
+  "/reviews",
+]);
 const APP_ASSETS = [
   OFFLINE_URL,
   "/icons/icon-192.svg",
@@ -35,18 +44,30 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache account, API, auth, or server-rendered page responses.
+  // Never cache API or auth responses. Workspace HTML is an account-neutral
+  // client shell; private workspace data is loaded separately from Supabase
+  // and stored only in account-scoped IndexedDB by the application.
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), NAVIGATION_TIMEOUT_MS);
+      const cache = await caches.open(CACHE_NAME);
+      const shellRequest = new Request(`${url.origin}${url.pathname}`);
 
       try {
-        return await fetch(request, { signal: controller.signal });
+        const response = await fetch(request, { signal: controller.signal });
+        const contentType = response.headers.get("content-type") || "";
+        if (response.ok && APP_ROUTES.has(url.pathname) && contentType.includes("text/html")) {
+          await cache.put(shellRequest, response.clone());
+        }
+        return response;
       } catch {
-        const cache = await caches.open(CACHE_NAME);
+        if (APP_ROUTES.has(url.pathname)) {
+          const cachedShell = await cache.match(shellRequest);
+          if (cachedShell) return cachedShell;
+        }
         return (await cache.match(OFFLINE_URL)) || Response.error();
       } finally {
         clearTimeout(timeout);
