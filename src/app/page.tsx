@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { usePathname } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { readOfflineWorkspace, replaceOfflineWorkspaceFromCloud, syncOfflineWorkspace, writeOfflineWorkspace } from "@/lib/offline-workspace";
 import AuthScreen from "@/components/auth-screen";
 import ActivityHeatmap from "@/components/activity-heatmap";
 import DeeperAnalytics from "@/components/deeper-analytics";
@@ -142,7 +143,7 @@ export default function Home() {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
+  const [saveState, setSaveState] = useState<"saved" | "saving" | "offline" | "error">("saved");
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -200,7 +201,56 @@ export default function Home() {
     let active = true;
     setLoaded(false);
     setLoadError("");
+
+    const applyWorkspace = (value: unknown) => {
+      const workspace = value && typeof value === "object" ? value as Record<string, unknown> : {};
+      const nextGoals = Array.isArray(workspace.resolutions) && workspace.resolutions.every(isGoal)
+        ? (workspace.resolutions as Goal[]).map((goal) => ({ ...goal, milestones: goal.milestones ?? [] }))
+        : [];
+      const nextHabits = Array.isArray(workspace.habits) && workspace.habits.every(isHabit) ? workspace.habits as Habit[] : [];
+      const nextJournal = Array.isArray(workspace.journal) && workspace.journal.every(isJournalEntry) ? workspace.journal as JournalEntry[] : [];
+      const nextReviews = Array.isArray(workspace.reviews) && workspace.reviews.every(isReview) ? workspace.reviews as Review[] : [];
+      setGoals(nextGoals);
+      setHabits(nextHabits);
+      setJournal(nextJournal);
+      setReviews(nextReviews);
+    };
+
     const loadWorkspace = async () => {
+      let local = null;
+      try {
+        local = await readOfflineWorkspace<{ resolutions: Goal[]; habits: Habit[]; journal: JournalEntry[]; reviews: Review[] }>(user.id);
+      } catch {
+        // Cloud access can still work when browser storage is unavailable.
+      }
+      if (!active) return;
+
+      if (local && local.revision > local.syncedRevision) {
+        applyWorkspace(local.data);
+        setLoaded(true);
+        setSaveState(navigator.onLine ? "saving" : "offline");
+        if (navigator.onLine) {
+          try {
+            await syncOfflineWorkspace(user.id, supabase);
+            if (active) setSaveState("saved");
+          } catch {
+            if (active) setSaveState(navigator.onLine ? "error" : "offline");
+          }
+        }
+        return;
+      }
+
+      if (!navigator.onLine) {
+        if (local) {
+          applyWorkspace(local.data);
+          setLoaded(true);
+          setSaveState("offline");
+        } else {
+          setLoadError("Connect to the internet once to download your private workspace for offline use.");
+        }
+        return;
+      }
+
       const { data, error } = await supabase
         .from("workspaces")
         .select("data")
@@ -209,30 +259,28 @@ export default function Home() {
 
       if (!active) return;
       if (error) {
-        setLoadError(error.message);
+        if (local) {
+          applyWorkspace(local.data);
+          setLoaded(true);
+          setSaveState("error");
+          setNotice("Couldn't refresh from the cloud. Showing your saved copy on this device.");
+        } else {
+          setLoadError(error.message);
+        }
         return;
       }
 
-      const workspace = data?.data as Record<string, unknown> | null;
-      if (workspace) {
-        const nextGoals = Array.isArray(workspace.resolutions) && workspace.resolutions.every(isGoal)
-          ? (workspace.resolutions as Goal[]).map((goal) => ({ ...goal, milestones: goal.milestones ?? [] }))
-          : [];
-        const nextHabits = Array.isArray(workspace.habits) && workspace.habits.every(isHabit) ? workspace.habits as Habit[] : [];
-        const nextJournal = Array.isArray(workspace.journal) && workspace.journal.every(isJournalEntry) ? workspace.journal as JournalEntry[] : [];
-        const nextReviews = Array.isArray(workspace.reviews) && workspace.reviews.every(isReview) ? workspace.reviews as Review[] : [];
-        setGoals(nextGoals);
-        setHabits(nextHabits);
-        setJournal(nextJournal);
-        setReviews(nextReviews);
-      } else {
-        setGoals([]);
-        setHabits([]);
-        setJournal([]);
-        setReviews([]);
+      const workspace = data?.data ?? { resolutions: [], habits: [], journal: [], reviews: [] };
+      applyWorkspace(workspace);
+      try {
+        await replaceOfflineWorkspaceFromCloud(user.id, workspace);
+      } catch {
+        setNotice("Workspace loaded, but this browser couldn't save an offline copy.");
       }
-      setLoaded(true);
-      setSaveState("saved");
+      if (active) {
+        setLoaded(true);
+        setSaveState("saved");
+      }
     };
 
     void loadWorkspace();
@@ -241,22 +289,46 @@ export default function Home() {
 
   useEffect(() => {
     if (!loaded || !user || !supabase) return;
-    setSaveState("saving");
+    setSaveState(navigator.onLine ? "saving" : "offline");
     const timeout = window.setTimeout(async () => {
-      const { error } = await supabase.from("workspaces").upsert({
-        user_id: user.id,
-        data: { resolutions: goals, habits, journal, reviews },
-        updated_at: new Date().toISOString(),
-      }, { onConflict: "user_id" });
-      if (error) {
-        setSaveState("error");
-        setNotice("Cloud save failed. Check your connection; your changes are still on this screen.");
-      } else {
+      const snapshot = { resolutions: goals, habits, journal, reviews };
+      try {
+        await writeOfflineWorkspace(user.id, snapshot);
+        if (!navigator.onLine) {
+          setSaveState("offline");
+          return;
+        }
+        await syncOfflineWorkspace(user.id, supabase);
         setSaveState("saved");
+      } catch {
+        setSaveState(navigator.onLine ? "error" : "offline");
+        setNotice("Your changes are kept on this device. Cloud sync will retry when the connection is available.");
       }
-    }, 650);
+    }, 300);
     return () => window.clearTimeout(timeout);
   }, [goals, habits, journal, reviews, loaded, user, supabase]);
+
+  useEffect(() => {
+    if (!user || !supabase) return;
+    const handleOffline = () => setSaveState("offline");
+    const handleOnline = async () => {
+      if (!loaded) return;
+      setSaveState("saving");
+      try {
+        await syncOfflineWorkspace(user.id, supabase);
+        setSaveState("saved");
+      } catch {
+        setSaveState("error");
+        setNotice("Still waiting to sync your changes. Project 365 will retry.");
+      }
+    };
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("online", handleOnline);
+    return () => {
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("online", handleOnline);
+    };
+  }, [loaded, user, supabase]);
 
   const completed = goals.filter((goal) => goal.done).length;
   const active = goals.length - completed;
@@ -545,7 +617,7 @@ export default function Home() {
           </header>
           <div className="mt-3 flex justify-end">
             <div className="flex max-w-full flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-xl border border-white/10 bg-[#101213]/90 px-3 py-2 text-[10px] text-[#c9c5bc] shadow-lg backdrop-blur">
-              <span className={saveState === "error" ? "text-rose-300" : saveState === "saving" ? "text-amber-200" : "text-emerald-300"}>{saveState === "error" ? "Cloud save issue" : saveState === "saving" ? "Saving…" : "All changes saved"}</span>
+              <span className={saveState === "error" ? "text-rose-300" : saveState === "saving" ? "text-amber-200" : saveState === "offline" ? "text-amber-200" : "text-emerald-300"}>{saveState === "error" ? "Sync needs attention" : saveState === "saving" ? "Syncing…" : saveState === "offline" ? "Offline · saved on this device" : "All changes synced"}</span>
               <span className="hidden text-[#777d7d] sm:inline">{user.email}</span>
               <button onClick={async () => { await supabase?.auth.signOut(); }} className="border-l border-white/10 pl-3 text-[#e8cc91] hover:text-white">Sign out</button>
             </div>
