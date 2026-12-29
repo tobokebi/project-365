@@ -1,6 +1,7 @@
 const CACHE_PREFIX = "project-365-static-";
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const OFFLINE_URL = "/offline.html";
+const NAVIGATION_TIMEOUT_MS = 4500;
 const APP_ASSETS = [
   OFFLINE_URL,
   "/icons/icon-192.svg",
@@ -38,12 +39,19 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request).catch(async () => {
+    event.respondWith((async () => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), NAVIGATION_TIMEOUT_MS);
+
+      try {
+        return await fetch(request, { signal: controller.signal });
+      } catch {
         const cache = await caches.open(CACHE_NAME);
         return (await cache.match(OFFLINE_URL)) || Response.error();
-      })
-    );
+      } finally {
+        clearTimeout(timeout);
+      }
+    })());
     return;
   }
 
@@ -58,7 +66,7 @@ self.addEventListener("fetch", (event) => {
       const response = await fetch(request);
       if (response.ok && response.type === "basic") {
         const cache = await caches.open(CACHE_NAME);
-        cache.put(request, response.clone());
+        await cache.put(request, response.clone());
       }
       return response;
     })
