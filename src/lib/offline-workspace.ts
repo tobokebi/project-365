@@ -73,6 +73,7 @@ export async function writeOfflineWorkspace<T>(userId: string, data: T): Promise
           data,
           revision,
           syncedRevision: previous?.syncedRevision ?? 0,
+          cloudUpdatedAt: previous?.cloudUpdatedAt ?? null,
           updatedAt: new Date().toISOString(),
         };
         store.put(saved);
@@ -105,6 +106,7 @@ export async function replaceOfflineWorkspaceFromCloud<T>(userId: string, data: 
           data,
           revision,
           syncedRevision: revision,
+          cloudUpdatedAt,
           updatedAt: new Date().toISOString(),
         } satisfies OfflineWorkspaceRecord<T>);
       };
