@@ -8,6 +8,7 @@ const exists = (path) => existsSync(resolve(root, path));
 const manifest = JSON.parse(read("public/manifest.webmanifest"));
 const serviceWorker = read("public/sw.js");
 const offlinePage = read("public/offline.html");
+const offlineStore = read("src/lib/offline-workspace.ts");
 
 assert.equal(manifest.name, "Project 365", "Manifest name should identify the app.");
 assert.equal(manifest.display, "standalone", "PWA should request standalone display mode.");
