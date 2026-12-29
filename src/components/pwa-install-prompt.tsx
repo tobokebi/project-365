@@ -14,7 +14,7 @@ export default function PwaInstallPrompt() {
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [installed, setInstalled] = useState(false);
-  const [isIosSafari, setIsIosSafari] = useState(false);
+  const [isIosDevice, setIsIosSafari] = useState(false);
   const [showIosSteps, setShowIosSteps] = useState(false);
 
   useEffect(() => {
@@ -73,7 +73,7 @@ export default function PwaInstallPrompt() {
     }
   }
 
-  if (dismissed || installed || (!installEvent && !isIosSafari)) return null;
+  if (dismissed || installed || (!installEvent && !isIosDevice)) return null;
 
   return (
     <aside
@@ -81,18 +81,18 @@ export default function PwaInstallPrompt() {
       aria-label="Install Project 365"
     >
       <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#d2b477]/10 text-[#d2b477]">
-        {isIosSafari ? <Share size={18} /> : <Download size={18} />}
+        {isIosDevice ? <Share size={18} /> : <Download size={18} />}
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-[#f0eee7]">Take Project 365 with you</p>
-        {isIosSafari ? (
+        {isIosDevice ? (
           <>
             <p className="mt-0.5 text-xs leading-relaxed text-[#aaa99e]">
               Add it to your Home Screen for an app-like experience.
             </p>
             {showIosSteps && (
               <ol className="mt-2 list-inside list-decimal space-y-1 text-xs leading-relaxed text-[#d4d1c7]">
-                <li>Tap the Share button in Safari.</li>
+                <li>Open your browser's Share menu.</li>
                 <li>Choose “Add to Home Screen”.</li>
                 <li>Tap “Add” to finish.</li>
               </ol>
@@ -111,7 +111,7 @@ export default function PwaInstallPrompt() {
           </p>
         )}
       </div>
-      {!isIosSafari && (
+      {!isIosDevice && (
         <button
           onClick={install}
           className="rounded-lg bg-[#d2b477] px-3 py-2 text-xs font-semibold text-[#17130b] hover:bg-[#e0c58f]"
