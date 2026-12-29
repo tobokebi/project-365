@@ -1,10 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export interface OfflineWorkspaceRecord<T> {
+export class OfflineWorkspaceConflictError extends Error {\n  constructor() {\n    super("This workspace changed on another device. Your offline copy is preserved and was not uploaded.");\n    this.name = "OfflineWorkspaceConflictError";\n  }\n}\n\nexport interface OfflineWorkspaceRecord<T> {
   userId: string;
   data: T;
   revision: number;
   syncedRevision: number;
+  cloudUpdatedAt: string | null;
   updatedAt: string;
 }
 
@@ -82,7 +83,7 @@ export async function writeOfflineWorkspace<T>(userId: string, data: T): Promise
   }
 }
 
-export async function replaceOfflineWorkspaceFromCloud<T>(userId: string, data: T): Promise<void> {
+export async function replaceOfflineWorkspaceFromCloud<T>(userId: string, data: T, cloudUpdatedAt: string | null): Promise<void> {
   const database = await openDatabase();
   try {
     await new Promise<void>((resolve, reject) => {
@@ -110,7 +111,7 @@ export async function replaceOfflineWorkspaceFromCloud<T>(userId: string, data: 
   }
 }
 
-async function markRevisionSynced(userId: string, revision: number): Promise<void> {
+async function markRevisionSynced(userId: string, revision: number, cloudUpdatedAt: string): Promise<void> {
   const database = await openDatabase();
   try {
     await new Promise<void>((resolve, reject) => {
@@ -120,7 +121,7 @@ async function markRevisionSynced(userId: string, revision: number): Promise<voi
       request.onsuccess = () => {
         const record = request.result as OfflineWorkspaceRecord<unknown> | undefined;
         if (record && record.syncedRevision < revision) {
-          store.put({ ...record, syncedRevision: revision });
+          store.put({ ...record, syncedRevision: revision, cloudUpdatedAt });
         }
       };
       request.onerror = () => transaction.abort();
@@ -148,14 +149,36 @@ export function syncOfflineWorkspace<T extends Record<string, unknown>>(
       const record = await readOfflineWorkspace<T>(userId);
       if (!record || record.revision <= record.syncedRevision) return true;
 
-      const { error } = await supabase.from("workspaces").upsert({
-        user_id: userId,
-        data: record.data,
-        updated_at: record.updatedAt,
-      }, { onConflict: "user_id" });
+      const nextCloudUpdatedAt = new Date().toISOString();
+      let savedCloudUpdatedAt: string;
 
-      if (error) throw error;
-      await markRevisionSynced(userId, record.revision);
+      if (record.cloudUpdatedAt) {
+        const { data, error } = await supabase
+          .from("workspaces")
+          .update({ data: record.data, updated_at: nextCloudUpdatedAt })
+          .eq("user_id", userId)
+          .eq("updated_at", record.cloudUpdatedAt)
+          .select("updated_at")
+          .maybeSingle();
+
+        if (error) throw error;
+        if (!data) throw new OfflineWorkspaceConflictError();
+        savedCloudUpdatedAt = data.updated_at as string;
+      } else {
+        const { data, error } = await supabase
+          .from("workspaces")
+          .insert({ user_id: userId, data: record.data, updated_at: nextCloudUpdatedAt })
+          .select("updated_at")
+          .single();
+
+        if (error) {
+          if ("code" in error && error.code === "23505") throw new OfflineWorkspaceConflictError();
+          throw error;
+        }
+        savedCloudUpdatedAt = data.updated_at as string;
+      }
+
+      await markRevisionSynced(userId, record.revision, savedCloudUpdatedAt);
     }
 
     const latest = await readOfflineWorkspace<T>(userId);
