@@ -516,12 +516,7 @@ export default function Home() {
     <main id="main-content" tabIndex={-1} className="min-h-screen bg-[#10110f]">
       <a href="#main-content" className="skip-link">Skip to main content</a>
       <div className="mx-auto flex min-h-screen max-w-[1440px]">
-        <div className="fixed right-4 top-4 z-30 flex items-center gap-3 rounded-xl border border-white/10 bg-[#101213]/95 px-3 py-2 text-[10px] text-[#c9c5bc] shadow-xl backdrop-blur">
-          <span className={saveState === "error" ? "text-rose-300" : saveState === "saving" ? "text-amber-200" : "text-emerald-300"}>{saveState === "error" ? "Cloud save issue" : saveState === "saving" ? "Saving…" : "All changes saved"}</span>
-          <span className="hidden sm:inline text-[#777d7d]">{user.email}</span>
-          <button onClick={async () => { await supabase?.auth.signOut(); }} className="border-l border-white/10 pl-3 text-[#e8cc91] hover:text-white">Sign out</button>
-        </div>
-        <aside className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r border-[#e9dfc5]/[.09] bg-[#141511] p-5 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col overflow-y-auto border-r border-[#e9dfc5]/[.09] bg-[#141511] p-5 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="flex items-center gap-3 px-2 py-3">
             <div className="grid h-10 w-10 place-items-center rounded-xl border border-gold/30 bg-gold/10 text-gold"><Target size={20} /></div>
             <div><p className="text-sm font-semibold tracking-[.18em]">PROJECT 365</p><p className="mt-1 text-[10px] tracking-[.2em] text-muted">YOUR DIRECTION</p></div>
@@ -535,8 +530,8 @@ export default function Home() {
                 </a>)}
             </nav>
           </div>
-          <div className="mt-10 rounded-xl border border-[#e9dfc5]/10 bg-[#1a1b16] p-4"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-gold">A note to self</p><p className="mt-3 font-serif text-lg leading-snug text-[#e8e1d2]">Progress has its own pace.</p><p className="mt-2 text-xs leading-5 text-muted">Make room for the small wins. They add up.</p></div>
-          <div className="absolute bottom-5 left-5 right-5 border-t border-white/[.07] pt-4"><p className="text-xs font-medium">Private workspace</p><p className="mt-1 text-[10px] text-muted">Private cloud workspace · Synced to your account</p></div>
+          <div className="mt-auto mb-5 shrink-0 rounded-xl border border-[#e9dfc5]/10 bg-[#1a1b16] p-4"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-gold">A note to self</p><p className="mt-3 font-serif text-lg leading-snug text-[#e8e1d2]">Progress has its own pace.</p><p className="mt-2 text-xs leading-5 text-muted">Make room for the small wins. They add up.</p></div>
+          <div className="shrink-0 border-t border-white/[.07] pt-4"><p className="text-xs font-medium">Private workspace</p><p className="mt-1 text-[10px] leading-4 text-muted">Private cloud workspace · Synced to your account</p></div>
         </aside>
         {mobileOpen && <button onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-black/60 lg:hidden" aria-label="Close navigation" />}
 
@@ -548,6 +543,13 @@ export default function Home() {
             </div>
             <div className="flex items-center gap-2"><a href="/profile" className="rounded-xl border border-white/10 px-3 py-2 text-xs text-[#c9c5bc] hover:border-gold/30 hover:text-[#e8cc91]">Profile & settings</a><span className="hidden rounded-full border border-emerald-400/20 bg-emerald-400/[.07] px-3 py-1.5 text-[10px] text-emerald-300 sm:inline">● PRIVATE WORKSPACE</span></div>
           </header>
+          <div className="mt-3 flex justify-end">
+            <div className="flex max-w-full flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-xl border border-white/10 bg-[#101213]/90 px-3 py-2 text-[10px] text-[#c9c5bc] shadow-lg backdrop-blur">
+              <span className={saveState === "error" ? "text-rose-300" : saveState === "saving" ? "text-amber-200" : "text-emerald-300"}>{saveState === "error" ? "Cloud save issue" : saveState === "saving" ? "Saving…" : "All changes saved"}</span>
+              <span className="hidden text-[#777d7d] sm:inline">{user.email}</span>
+              <button onClick={async () => { await supabase?.auth.signOut(); }} className="border-l border-white/10 pl-3 text-[#e8cc91] hover:text-white">Sign out</button>
+            </div>
+          </div>
           {page !== "/dashboard" && <div className="mt-10 mb-7 border-b border-white/[.08] pb-6"><p className="text-[10px] font-semibold uppercase tracking-[.18em] text-gold">YOUR WORKSPACE</p><h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-[#f0eee7]">{({"/resolutions":"Resolutions","/habits":"Habits","/journal":"Journal","/calendar":"Calendar & timeline","/analytics":"Analytics","/reviews":"Reviews"} as Record<string,string>)[page] ?? "Workspace"}</h1></div>}
 
           <div className={`${page === "/dashboard" ? "" : "hidden"} mt-12 flex flex-col justify-between gap-6 border-b border-white/[.08] pb-8 md:flex-row md:items-end`}>
