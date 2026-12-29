@@ -2,19 +2,78 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+:root[data-theme="dark"] {
   color-scheme: dark;
   --page: #10110f;
+  --sidebar: #141511;
   --panel: #171815;
-  --panel-raised: #1d1e1a;
-  --line: rgba(239, 229, 205, .10);
-  --line-strong: rgba(239, 229, 205, .17);
+  --panel-raised: #1e201b;
+  --input-bg: rgba(0, 0, 0, 0.24);
+  --field-solid: #121310;
+  --line: rgba(239, 229, 205, 0.1);
+  --line-strong: rgba(239, 229, 205, 0.18);
   --ink: #f0eee7;
-  --muted: #a5a397;
+  --ink-soft: #d5d1c8;
+  --muted: #a8a598;
   --gold: #d2b477;
+  --gold-bright: #e3c88e;
+  --gold-ink: #17130b;
+  --accent-soft: rgba(210, 180, 119, 0.11);
+  --accent-line: rgba(210, 180, 119, 0.28);
+  --subtle-fill: rgba(255, 255, 255, 0.032);
+  --subtle-fill-hover: rgba(255, 255, 255, 0.06);
+  --shadow-panel: 0 12px 32px rgba(0, 0, 0, 0.16);
+  --shadow-glow: 0 0 42px rgba(210, 180, 119, 0.09);
+  --selection-bg: rgba(210, 180, 119, 0.3);
+  --selection-ink: #fff;
+  --heatmap-0: rgba(255, 255, 255, 0.06);
+  --heatmap-1: #233b2e;
+  --heatmap-2: #2f5b43;
+  --heatmap-3: #3e805a;
+  --heatmap-4: #56ad78;
 }
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; background: var(--page); }
+
+:root[data-theme="paper"] {
+  color-scheme: light;
+  --page: #f5f0e6;
+  --sidebar: #ece5d6;
+  --panel: #fcfaf5;
+  --panel-raised: #f0eadc;
+  --input-bg: #f7f3ea;
+  --field-solid: #fcfaf5;
+  --line: rgba(48, 40, 26, 0.12);
+  --line-strong: rgba(48, 40, 26, 0.22);
+  --ink: #221f1a;
+  --ink-soft: #433e34;
+  --muted: #6c665a;
+  --gold: #8f6923;
+  --gold-bright: #a57a2a;
+  --gold-ink: #fcfaf5;
+  --accent-soft: rgba(143, 105, 35, 0.1);
+  --accent-line: rgba(143, 105, 35, 0.32);
+  --subtle-fill: rgba(48, 40, 26, 0.038);
+  --subtle-fill-hover: rgba(48, 40, 26, 0.07);
+  --shadow-panel: 0 10px 26px rgba(48, 40, 26, 0.055);
+  --shadow-glow: 0 10px 30px rgba(143, 105, 35, 0.14);
+  --selection-bg: rgba(143, 105, 35, 0.2);
+  --selection-ink: #221f1a;
+  --heatmap-0: rgba(48, 40, 26, 0.08);
+  --heatmap-1: #cce0d1;
+  --heatmap-2: #8ec19e;
+  --heatmap-3: #4e9567;
+  --heatmap-4: #2d6f45;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--page);
+}
+
 body {
   margin: 0;
   background: var(--page);
@@ -23,46 +82,154 @@ body {
   font-feature-settings: "ss01" on, "cv11" on;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  transition: background-color 0.22s ease, color 0.22s ease;
 }
-button, input, select, textarea { font: inherit; }
-button { -webkit-tap-highlight-color: transparent; }
-::selection { background: rgba(210, 180, 119, .30); color: #fff; }
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--selection-bg);
+  color: var(--selection-ink);
+}
+
 .surface {
   background: var(--panel);
   border: 1px solid var(--line);
-  box-shadow: 0 12px 32px rgba(0,0,0,.12);
+  box-shadow: var(--shadow-panel);
 }
+
+.surface-soft {
+  background: var(--subtle-fill);
+  border: 1px solid var(--line);
+}
+
+.field {
+  background: var(--input-bg);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.field-solid {
+  background: var(--field-solid);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.field:focus,
+.field-solid:focus {
+  border-color: var(--accent-line);
+  outline: none;
+}
+
 .gold-text {
-  color: #dfc58e;
+  color: var(--gold-bright);
   background: none;
   -webkit-text-fill-color: currentColor;
 }
-:where(a, button, input, textarea, select, [tabindex]):focus-visible {
-  outline: 2px solid #e7c985;
-  outline-offset: 3px;
+
+.btn-primary {
+  background: var(--gold);
+  color: var(--gold-ink);
+  font-weight: 600;
 }
+
+.btn-primary:hover {
+  background: var(--gold-bright);
+}
+
+.btn-quiet {
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+
+.btn-quiet:hover {
+  background: var(--subtle-fill-hover);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+
 .skip-link {
   position: fixed;
   left: 1rem;
   top: 1rem;
   z-index: 100;
   transform: translateY(-160%);
-  border-radius: .75rem;
-  background: #e7c985;
-  color: #17130b;
-  padding: .75rem 1rem;
-  font-size: .875rem;
+  border-radius: 0.75rem;
+  background: var(--gold);
+  color: var(--gold-ink);
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
-.skip-link:focus { transform: translateY(0); }
 
-/* A quieter, more tactile interface: clear borders, restrained motion and readable controls. */
-input, textarea, select {
-  color-scheme: dark;
+.skip-link:focus {
+  transform: translateY(0);
 }
-::placeholder { color: #77776e; opacity: 1; }
-a, button { transition: color .18s ease, background-color .18s ease, border-color .18s ease, transform .18s ease; }
-button:active { transform: translateY(1px); }
+
+::placeholder {
+  color: var(--muted);
+  opacity: 0.72;
+}
+
+a,
+button {
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sheetUp {
+  from { transform: translateY(28px); opacity: 0.7; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes modalPop {
+  from { transform: translateY(10px) scale(0.985); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes toastIn {
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.animate-fade-in { animation: fadeIn 0.18s ease-out both; }
+.animate-sheet-up { animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-modal-pop { animation: modalPop 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-toast-in { animation: toastIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

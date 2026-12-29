@@ -1,3 +1,47 @@
-import type { Config } from 'tailwindcss';
-const config: Config = { content: ['./src/**/*.{js,ts,jsx,tsx,mdx}'], theme: { extend: { colors: { canvas: '#090a0b', panel: '#111315', muted: '#858b8d', gold: '#d8b56b' }, boxShadow: { glow: '0 0 50px rgba(216,181,107,.08)' } } }, plugins: [] };
+import type { Config } from "tailwindcss";
+
+const config: Config = {
+  content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: [
+          "Inter",
+          "ui-sans-serif",
+          "system-ui",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          '"Segoe UI"',
+          "sans-serif",
+        ],
+        serif: [
+          "Newsreader",
+          '"Iowan Old Style"',
+          '"Palatino Linotype"',
+          '"Book Antiqua"',
+          "Georgia",
+          "serif",
+        ],
+      },
+      colors: {
+        canvas: "var(--page)",
+        sidebar: "var(--sidebar)",
+        panel: "var(--panel)",
+        raised: "var(--panel-raised)",
+        ink: "var(--ink)",
+        "ink-soft": "var(--ink-soft)",
+        muted: "var(--muted)",
+        gold: "var(--gold)",
+        "gold-ink": "var(--gold-ink)",
+        line: "var(--line)",
+        "line-strong": "var(--line-strong)",
+      },
+      boxShadow: {
+        glow: "var(--shadow-glow)",
+      },
+    },
+  },
+  plugins: [],
+};
+
 export default config;

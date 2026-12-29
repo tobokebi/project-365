@@ -36,10 +36,20 @@ export default function RootLayout({
     anonKey: process.env["NEXT_PUBLIC_SUPABASE_ANON_KEY"] ?? "",
   };
   const configScript = `window.__PROJECT365_SUPABASE_CONFIG__ = ${JSON.stringify(publicSupabaseConfig).replace(/</g, "\\u003c")};`;
+  // Apply saved Paper / Dark theme before first paint to prevent a theme flash.
+  const themeScript = `(function(){try{var t=localStorage.getItem("project-365:theme");if(t==="paper"||t==="dark"){document.documentElement.setAttribute("data-theme",t);}else{document.documentElement.setAttribute("data-theme","dark");}}catch(e){}})();`;
 
   return (
-    <html lang="en">
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap"
+          rel="stylesheet"
+        />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: configScript }} />
       </head>
       <body>

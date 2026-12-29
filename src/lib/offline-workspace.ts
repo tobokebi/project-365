@@ -21,9 +21,15 @@ const DATABASE_VERSION = 1;
 const STORE_NAME = "workspaces";
 const syncLocks = new Map<string, Promise<boolean>>();
 
+// Reuse one IndexedDB connection instead of opening/closing on every read/write.
+let cachedDbPromise: Promise<IDBDatabase> | null = null;
+
 function openDatabase(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
+  if (cachedDbPromise) return cachedDbPromise;
+
+  cachedDbPromise = new Promise<IDBDatabase>((resolve, reject) => {
     if (typeof indexedDB === "undefined") {
+      cachedDbPromise = null;
       reject(new Error("Offline storage is unavailable in this browser."));
       return;
     }
@@ -35,112 +41,154 @@ function openDatabase(): Promise<IDBDatabase> {
         database.createObjectStore(STORE_NAME, { keyPath: "userId" });
       }
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("Could not open offline storage."));
-    request.onblocked = () => reject(new Error("Offline storage is blocked by another tab."));
+    request.onsuccess = () => {
+      const database = request.result;
+      database.onclose = () => { cachedDbPromise = null; };
+      database.onversionchange = () => {
+        database.close();
+        cachedDbPromise = null;
+      };
+      resolve(database);
+    };
+    request.onerror = () => {
+      cachedDbPromise = null;
+      reject(request.error ?? new Error("Could not open offline storage."));
+    };
+    request.onblocked = () => {
+      cachedDbPromise = null;
+      reject(new Error("Offline storage is blocked by another tab."));
+    };
   });
+
+  return cachedDbPromise;
 }
 
 export async function readOfflineWorkspace<T>(userId: string): Promise<OfflineWorkspaceRecord<T> | null> {
   const database = await openDatabase();
-  try {
-    return await new Promise((resolve, reject) => {
-      const transaction = database.transaction(STORE_NAME, "readonly");
-      const request = transaction.objectStore(STORE_NAME).get(userId);
-      request.onsuccess = () => resolve((request.result as OfflineWorkspaceRecord<T> | undefined) ?? null);
-      request.onerror = () => reject(request.error ?? new Error("Could not read offline workspace."));
-      transaction.onabort = () => reject(transaction.error ?? new Error("Offline workspace read was aborted."));
-    });
-  } finally {
-    database.close();
-  }
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, "readonly");
+    const request = transaction.objectStore(STORE_NAME).get(userId);
+    request.onsuccess = () => resolve((request.result as OfflineWorkspaceRecord<T> | undefined) ?? null);
+    request.onerror = () => reject(request.error ?? new Error("Could not read offline workspace."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("Offline workspace read was aborted."));
+  });
 }
 
 export async function writeOfflineWorkspace<T>(userId: string, data: T): Promise<OfflineWorkspaceRecord<T>> {
   const database = await openDatabase();
-  try {
-    return await new Promise((resolve, reject) => {
-      const transaction = database.transaction(STORE_NAME, "readwrite");
-      const store = transaction.objectStore(STORE_NAME);
-      let saved: OfflineWorkspaceRecord<T> | null = null;
-      const request = store.get(userId);
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    let saved: OfflineWorkspaceRecord<T> | null = null;
+    const request = store.get(userId);
 
-      request.onsuccess = () => {
-        const previous = request.result as OfflineWorkspaceRecord<T> | undefined;
-        const revision = (previous?.revision ?? 0) + 1;
-        saved = {
-          userId,
-          data,
-          revision,
-          syncedRevision: previous?.syncedRevision ?? 0,
-          cloudUpdatedAt: previous?.cloudUpdatedAt ?? null,
-          updatedAt: new Date().toISOString(),
-        };
-        store.put(saved);
+    request.onsuccess = () => {
+      const previous = request.result as OfflineWorkspaceRecord<T> | undefined;
+      const revision = (previous?.revision ?? 0) + 1;
+      saved = {
+        userId,
+        data,
+        revision,
+        syncedRevision: previous?.syncedRevision ?? 0,
+        cloudUpdatedAt: previous?.cloudUpdatedAt ?? null,
+        updatedAt: new Date().toISOString(),
       };
-      request.onerror = () => transaction.abort();
-      transaction.oncomplete = () => {
-        if (saved) resolve(saved);
-        else reject(new Error("Offline workspace could not be saved."));
-      };
-      transaction.onerror = () => reject(transaction.error ?? new Error("Offline workspace save failed."));
-      transaction.onabort = () => reject(transaction.error ?? new Error("Offline workspace save was aborted."));
-    });
-  } finally {
-    database.close();
-  }
+      store.put(saved);
+    };
+    request.onerror = () => transaction.abort();
+    transaction.oncomplete = () => {
+      if (saved) resolve(saved);
+      else reject(new Error("Offline workspace could not be saved."));
+    };
+    transaction.onerror = () => reject(transaction.error ?? new Error("Offline workspace save failed."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("Offline workspace save was aborted."));
+  });
 }
 
-export async function replaceOfflineWorkspaceFromCloud<T>(userId: string, data: T, cloudUpdatedAt: string | null): Promise<void> {
+export async function replaceOfflineWorkspaceFromCloud<T>(
+  userId: string,
+  data: T,
+  cloudUpdatedAt: string | null,
+): Promise<void> {
   const database = await openDatabase();
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction(STORE_NAME, "readwrite");
-      const store = transaction.objectStore(STORE_NAME);
-      const request = store.get(userId);
-      request.onsuccess = () => {
-        const previous = request.result as OfflineWorkspaceRecord<T> | undefined;
-        const revision = (previous?.revision ?? 0) + 1;
-        store.put({
-          userId,
-          data,
-          revision,
-          syncedRevision: revision,
-          cloudUpdatedAt,
-          updatedAt: new Date().toISOString(),
-        } satisfies OfflineWorkspaceRecord<T>);
-      };
-      request.onerror = () => transaction.abort();
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error ?? new Error("Could not cache cloud workspace."));
-      transaction.onabort = () => reject(transaction.error ?? new Error("Cloud workspace cache was aborted."));
-    });
-  } finally {
-    database.close();
-  }
+  await new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.get(userId);
+    request.onsuccess = () => {
+      const previous = request.result as OfflineWorkspaceRecord<T> | undefined;
+      const revision = (previous?.revision ?? 0) + 1;
+      store.put({
+        userId,
+        data,
+        revision,
+        syncedRevision: revision,
+        cloudUpdatedAt,
+        updatedAt: new Date().toISOString(),
+      } satisfies OfflineWorkspaceRecord<T>);
+    };
+    request.onerror = () => transaction.abort();
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error("Could not cache cloud workspace."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("Cloud workspace cache was aborted."));
+  });
+}
+
+async function setLocalCloudTimestamp(userId: string, cloudUpdatedAt: string | null): Promise<void> {
+  const database = await openDatabase();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.get(userId);
+    request.onsuccess = () => {
+      const record = request.result as OfflineWorkspaceRecord<unknown> | undefined;
+      if (record) {
+        store.put({ ...record, cloudUpdatedAt });
+      }
+    };
+    request.onerror = () => transaction.abort();
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error("Could not update sync baseline."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("Sync baseline update was aborted."));
+  });
 }
 
 async function markRevisionSynced(userId: string, revision: number, cloudUpdatedAt: string): Promise<void> {
   const database = await openDatabase();
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction(STORE_NAME, "readwrite");
-      const store = transaction.objectStore(STORE_NAME);
-      const request = store.get(userId);
-      request.onsuccess = () => {
-        const record = request.result as OfflineWorkspaceRecord<unknown> | undefined;
-        if (record && record.syncedRevision < revision) {
-          store.put({ ...record, syncedRevision: revision, cloudUpdatedAt });
-        }
-      };
-      request.onerror = () => transaction.abort();
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error ?? new Error("Could not update sync state."));
-      transaction.onabort = () => reject(transaction.error ?? new Error("Sync state update was aborted."));
-    });
-  } finally {
-    database.close();
-  }
+  await new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.get(userId);
+    request.onsuccess = () => {
+      const record = request.result as OfflineWorkspaceRecord<unknown> | undefined;
+      if (record && record.syncedRevision < revision) {
+        store.put({ ...record, syncedRevision: revision, cloudUpdatedAt });
+      }
+    };
+    request.onerror = () => transaction.abort();
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error("Could not update sync state."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("Sync state update was aborted."));
+  });
+}
+
+/**
+ * Re-baselines the local record to the latest cloud timestamp and attempts to sync
+ * the local copy over it. If another device writes in between, throws a conflict error.
+ */
+export async function forceSyncLocalOverCloud<T extends Record<string, unknown>>(
+  userId: string,
+  supabase: SupabaseClient,
+): Promise<boolean> {
+  const { data: latestCloud, error } = await supabase
+    .from("workspaces")
+    .select("updated_at")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) throw error;
+  await setLocalCloudTimestamp(userId, (latestCloud?.updated_at as string | undefined) ?? null);
+  return syncOfflineWorkspace<T>(userId, supabase);
 }
 
 export function syncOfflineWorkspace<T extends Record<string, unknown>>(
