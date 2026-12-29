@@ -1,7 +1,7 @@
 const CACHE_PREFIX = "project-365-static-";
 const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const OFFLINE_URL = "/offline.html";
-const NAVIGATION_TIMEOUT_MS = 4500;
+const NAVIGATION_TIMEOUT_MS = 10000;
 const APP_ASSETS = [
   OFFLINE_URL,
   "/icons/icon-192.svg",
