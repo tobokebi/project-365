@@ -41,6 +41,11 @@ assert.match(serviceWorker, /cache\.match\(OFFLINE_URL\)/, "Navigation failures 
 assert.match(serviceWorker, /self\.skipWaiting\(\)/, "New workers should activate without waiting for old tabs.");
 assert.match(serviceWorker, /self\.clients\.claim\(\)/, "Active worker should claim open clients.");
 
+const nextConfig = read("next.config.ts");
+assert.match(nextConfig, /source:\\s*["']\\/sw\\.js["']/, "Service worker route should have explicit cache headers.");
+assert.match(nextConfig, /no-cache, no-store, must-revalidate/, "Service worker script must not be served from a stale HTTP cache.");
+assert.match(nextConfig, /source:\\s*["']\\/manifest\\.webmanifest["']/, "Manifest route should have explicit cache headers.");
+
 const registration = read("src/components/pwa-register.tsx");
 assert.match(registration, /navigator\.serviceWorker\s*\.register\(["']\/sw\.js["']/, "Client should register the root service worker.");
 assert.match(registration, /controllerchange/, "Client should detect service-worker controller changes.");
