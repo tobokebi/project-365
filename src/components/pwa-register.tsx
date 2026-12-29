@@ -28,8 +28,7 @@ export default function PwaRegister() {
     };
 
     const register = () => {
-      void navigator.serviceWorker
-        .register("/sw.js", { scope: "/", updateViaCache: "none" })
+      void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })
         .then((nextRegistration) => {
           registration = nextRegistration;
         })
