@@ -40,9 +40,9 @@ assert.match(serviceWorker, /url\.pathname\.startsWith\(["']\/auth\/["']\)/, "Se
 assert.match(serviceWorker, /request\.mode === ["']navigate["']/, "Navigation requests need explicit offline handling.");
 assert.match(serviceWorker, /cache\.match\(OFFLINE_URL\)/, "Navigation failures need an offline fallback.");
 assert.match(serviceWorker, /APP_ROUTES/, "Workspace routes need an explicit offline app-shell allowlist.");
-assert.match(serviceWorker, /cache\.put\(shellRequest, response\.clone\(\)\)/, "Successful workspace navigations should cache their app shell.");
-assert.match(serviceWorker, /cache\.match\(shellRequest\)/, "Offline navigation should restore a cached workspace app shell.");
-assert.match(offlineStore, /indexedDB\.open\(/, "Workspace data must use IndexedDB for durable offline storage.");
+assert.ok(serviceWorker.includes("cache.put(shellRequest, response.clone())"), "Successful workspace navigations should cache their app shell.");
+assert.ok(serviceWorker.includes("cache.match(shellRequest)"), "Offline navigation should restore a cached workspace app shell.");
+assert.ok(offlineStore.includes("indexedDB.open("), "Workspace data must use IndexedDB for durable offline storage.");
 assert.match(offlineStore, /syncOfflineWorkspace/, "Offline workspace changes need a sync queue.");
 assert.match(offlineStore, /syncedRevision/, "Offline sync must track revisions to avoid dropping newer edits.");
 
