@@ -1,6 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export class OfflineWorkspaceConflictError extends Error {\n  constructor() {\n    super("This workspace changed on another device. Your offline copy is preserved and was not uploaded.");\n    this.name = "OfflineWorkspaceConflictError";\n  }\n}\n\nexport interface OfflineWorkspaceRecord<T> {
+export class OfflineWorkspaceConflictError extends Error {
+  constructor() {
+    super("This workspace changed on another device. Your offline copy is preserved and was not uploaded.");
+    this.name = "OfflineWorkspaceConflictError";
+  }
+}
+
+export interface OfflineWorkspaceRecord<T> {
   userId: string;
   data: T;
   revision: number;
